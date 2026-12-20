@@ -1,0 +1,2932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#e6cfbf" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>lily bouquet</title>
+  <style>
+    :root {
+      --glass-bg: rgba(74, 58, 60, 0.34);
+      --glass-border: rgba(255, 246, 232, 0.44);
+      --accent-mint: #d8f5c2;
+      --accent-cream: #fff6e9;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #e9d2c4;
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #scene {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #scene.dragging {
+      cursor: grabbing;
+    }
+
+    /* Soft warm atmospheric vignette framing the cozy room */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 86% 84% at 50% 48%,
+        rgba(92, 66, 62, 0) 48%,
+        rgba(86, 62, 68, 0.14) 80%,
+        rgba(64, 46, 56, 0.34) 100%
+      );
+      z-index: 2;
+    }
+
+    /* Tap-to-begin overlay to unlock Web Audio API cleanly on mobile */
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: radial-gradient(
+        circle at 50% 44%,
+        rgba(255, 244, 232, 0.32),
+        rgba(104, 82, 86, 0.48)
+      );
+      -webkit-backdrop-filter: blur(5px);
+      backdrop-filter: blur(5px);
+      text-align: center;
+      padding: 24px;
+      padding-top: max(24px, env(safe-area-inset-top));
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      transition: opacity 0.85s ease, visibility 0.85s ease;
+    }
+
+    #intro-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-title {
+      font-size: clamp(2.1rem, 7vw, 3.6rem);
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      color: #fffaf2;
+      text-shadow: 0 2px 24px rgba(154, 217, 138, 0.42), 0 1px 10px rgba(72, 52, 54, 0.28);
+    }
+
+    .intro-sub {
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: clamp(0.78rem, 2.5vw, 0.92rem);
+      letter-spacing: 0.18em;
+      text-transform: lowercase;
+      color: rgba(255, 249, 240, 0.9);
+      text-shadow: 0 1px 8px rgba(72, 52, 54, 0.24);
+    }
+
+    #start-btn {
+      margin-top: 12px;
+      min-height: 48px;
+      min-width: 180px;
+      padding: 14px 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 248, 236, 0.78);
+      background: rgba(216, 245, 194, 0.28);
+      color: #fffdf8;
+      font-family: inherit;
+      font-size: 1.06rem;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 6px 26px rgba(90, 68, 66, 0.2), 0 0 22px rgba(216, 245, 194, 0.28);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    #start-btn:hover, #start-btn:focus-visible {
+      outline: none;
+      background: rgba(216, 245, 194, 0.42);
+    }
+
+    #start-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Corner audio controls sized comfortably for touch screens */
+    #controls {
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px 4px 4px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      -webkit-backdrop-filter: blur(5px);
+      backdrop-filter: blur(5px);
+      box-shadow: 0 6px 20px rgba(68, 50, 52, 0.18);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #controls.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    #mute-btn {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--accent-cream);
+      cursor: pointer;
+      touch-action: manipulation;
+      padding: 0;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    #mute-btn:hover, #mute-btn:focus-visible {
+      outline: none;
+      background: rgba(255, 246, 233, 0.18);
+    }
+
+    #mute-btn:active {
+      transform: scale(0.92);
+    }
+
+    #mute-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 92px;
+      height: 32px;
+      background: transparent;
+      outline: none;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    #volume-slider::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 246, 233, 0.4);
+    }
+
+    #volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      margin-top: -8px;
+      border-radius: 50%;
+      background: var(--accent-mint);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 1px 8px rgba(68, 50, 52, 0.25);
+    }
+
+    #volume-slider::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 246, 233, 0.4);
+    }
+
+    #volume-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 50%;
+      background: var(--accent-mint);
+      box-shadow: 0 1px 8px rgba(68, 50, 52, 0.25);
+    }
+
+    /* Gentle interaction hint positioned clear of touch controls */
+    #hint {
+      position: fixed;
+      left: max(18px, env(safe-area-inset-left));
+      bottom: max(26px, env(safe-area-inset-bottom));
+      z-index: 5;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.1em;
+      color: rgba(255, 248, 238, 0.86);
+      text-shadow: 0 1px 8px rgba(68, 50, 52, 0.4);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    #hint.visible {
+      opacity: 1;
+    }
+
+    @media (max-width: 560px) {
+      #hint {
+        left: 0;
+        right: 0;
+        text-align: center;
+        bottom: max(76px, calc(env(safe-area-inset-bottom) + 70px));
+        font-size: 0.72rem;
+      }
+      #volume-slider {
+        width: 82px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .intro-title {
+        font-size: clamp(1.7rem, 5.5vw, 2.5rem);
+      }
+      #intro-overlay {
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Cozy golden-hour bouquet of light green lilies wrapped in craft paper and pastel ribbon"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div id="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-heading">
+    <h1 class="intro-title" id="intro-heading">lilies</h1>
+    <p class="intro-sub">as pretty as you</p>
+    <button id="start-btn" type="button">Tap here</button>
+  </div>
+
+  <p id="hint" aria-hidden="true">tap a bud to bloom · drag to rotate</p>
+
+  <div id="controls" aria-label="Audio controls">
+    <button id="mute-btn" type="button" aria-label="Mute audio" title="Mute / Unmute">
+      <svg id="icon-sound-on" viewBox="0 0 24 24">
+        <path d="M11 5 6 9H3v6h3l5 4V5z"></path>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+        <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"></path>
+      </svg>
+      <svg id="icon-sound-off" viewBox="0 0 24 24" style="display:none">
+        <path d="M11 5 6 9H3v6h3l5 4V5z"></path>
+        <path d="M22 9l-6 6"></path>
+        <path d="M16 9l6 6"></path>
+      </svg>
+    </button>
+    <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.62" aria-label="Volume" />
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ======================================================================
+       * CONFIGURATION — colors, layout, speeds, and audio settings
+       * ====================================================================== */
+      const CONFIG = {
+        // Golden-hour softly blurred room background (peach, cream, soft lavender)
+        room: {
+          wallTopLeft: "#fff1de",      // sunlit warm cream near window
+          wallMid: "#f6d3bc",          // soft golden peach
+          wallBottomRight: "#d7c8df",  // soft cozy lavender shadow
+          windowGlow: "#fffaf0",
+          windowFrame: "rgba(218, 198, 186, 0.34)",
+          rayColor: "#fff4dd",
+          sillTop: "#ecd2be",
+          sillEdge: "#cfaf9d",
+          sillShadow: "#8d6d6c"
+        },
+
+        // Fresh pastel & light green lily palette
+        lily: {
+          petalTip: "#f5ffed",         // soft white-green tip highlight
+          petalLight: "#d8f5c2",       // pale mint lime
+          petalMid: "#b7e8a0",         // pastel mint
+          petalBase: "#9ad98a",        // fresh light green base
+          petalShade: "#7ab875",       // soft celadon inner shadow
+          vein: "#f7fff0",
+          veinDark: "#79b574",
+          stemLight: "#a7dd94",
+          stemMid: "#82c179",
+          stemDark: "#5d9260",
+          leafLight: "#c8ebb3",
+          leafMid: "#9ad98a",
+          leafDark: "#609a64",
+          filament: "#eef8d1",
+          pollen: "#f2d67c",           // soft pollen-yellow anther tips
+          pollenShade: "#d4a652",
+          glow: "#e8fdd8"
+        },
+
+        // Bouquet wrapping paper, inner tissue, ribbon & filler greenery
+        wrap: {
+          kraftLight: "#edd6ba",
+          kraftMid: "#dfb993",
+          kraftDark: "#c19670",
+          kraftInner: "#cfa982",
+          tissueLight: "#fffaf3",
+          tissueShade: "#ecddd1",
+          ribbonLight: "#fbe9e4",
+          ribbonMid: "#f0cdc5",
+          ribbonDark: "#cfa096",
+          babysBreath: "#fffaf2",
+          babysBreathStem: "#8eb882",
+          fernLight: "#c3e8ae",
+          fernDark: "#6ca66e"
+        },
+
+        // Motion & interaction pacing
+        speeds: {
+          bpm: 70,                     // cozy lo-fi music tempo
+          rotationMinSec: 42,          // slowest full 360° individual flower spin
+          rotationMaxSec: 58,          // fastest full 360° individual flower spin
+          breathFreq: 0.24,            // gentle petal breathing Hz
+          swayAmp: 7.5,                // overall slow breeze sway
+          gustMinDelay: 12,            // seconds between wind gusts
+          gustMaxDelay: 22,
+          butterflyFirstMin: 3.4,
+          butterflyFirstMax: 5.4,
+          butterflyReturnMin: 15,
+          butterflyReturnMax: 25,
+          reducedMotionScale: 0.28     // slowdown factor for prefers-reduced-motion
+        },
+
+        // Ambient details counts (balanced for smooth 60fps on phones)
+        ambient: {
+          dustMotes: 36,
+          fireflies: 16,
+          fallingItems: 4,
+          maxParticles: 90
+        },
+
+        // Web Audio lo-fi engine
+        audio: {
+          defaultVolume: 0.62,
+          fadeInSec: 2.0,
+          fadeOutSec: 0.7,
+          masterScale: 0.44,
+          ambienceGain: 0.14,
+          reverbMix: 0.38
+        },
+
+        // 8 lilies fanned naturally in 3D space around ribbon waist (0, 0, 0)
+        // state: 0 = closed bud, 0.52 = half-open, 1.0 = full bloom
+        layout: [
+          { x:    4, y: -210, z:  48, scale: 1.06, dir: [ 0.06, -0.44,  0.90], state: 1.0  },
+          { x:  -62, y: -268, z: -26, scale: 0.94, dir: [-0.36, -0.66,  0.65], state: 1.0  },
+          { x:   76, y: -256, z: -18, scale: 0.85, dir: [ 0.48, -0.74,  0.46], state: 0.0  },
+          { x: -102, y: -184, z:  24, scale: 0.92, dir: [-0.66, -0.38,  0.64], state: 0.52 },
+          { x:   98, y: -176, z:  28, scale: 0.95, dir: [ 0.64, -0.34,  0.69], state: 1.0  },
+          { x:  -52, y: -146, z:  72, scale: 0.82, dir: [-0.46, -0.50,  0.73], state: 0.0  },
+          { x:   48, y: -138, z:  76, scale: 0.86, dir: [ 0.36, -0.38,  0.85], state: 0.54 },
+          { x:    8, y: -286, z: -50, scale: 0.88, dir: [ 0.04, -0.78, -0.62], state: 0.56 }
+        ]
+      };
+
+      /* ======================================================================
+       * UTILITIES
+       * ====================================================================== */
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const TAU = Math.PI * 2;
+
+      const rgbCache = new Map();
+      function hexToRgb(hex) {
+        if (rgbCache.has(hex)) return rgbCache.get(hex);
+        const clean = hex.replace("#", "");
+        const n = parseInt(clean, 16);
+        const rgb = { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+        rgbCache.set(hex, rgb);
+        return rgb;
+      }
+
+      function hexAlpha(hex, alpha) {
+        const c = hexToRgb(hex);
+        return `rgba(${c.r},${c.g},${c.b},${clamp(alpha, 0, 1).toFixed(3)})`;
+      }
+
+      function mixHex(a, b, t) {
+        const k = clamp(t, 0, 1);
+        const ca = hexToRgb(a);
+        const cb = hexToRgb(b);
+        return `rgb(${Math.round(lerp(ca.r, cb.r, k))},${Math.round(lerp(ca.g, cb.g, k))},${Math.round(lerp(ca.b, cb.b, k))})`;
+      }
+
+      function normalizeVec(v) {
+        const m = Math.hypot(v.x, v.y, v.z) || 1;
+        return { x: v.x / m, y: v.y / m, z: v.z / m };
+      }
+
+      function crossVec(a, b) {
+        return {
+          x: a.y * b.z - a.z * b.y,
+          y: a.z * b.x - a.x * b.z,
+          z: a.x * b.y - a.y * b.x
+        };
+      }
+
+      function easeOutElasticSoft(t) {
+        if (t <= 0) return 0;
+        if (t >= 1) return 1;
+        return 1 - Math.pow(2, -8.5 * t) * Math.cos(t * Math.PI * 2.7);
+      }
+
+      function easeInOutSine(t) {
+        const k = clamp(t, 0, 1);
+        return 0.5 - 0.5 * Math.cos(k * Math.PI);
+      }
+
+      function cubicBezierPoint(p0, p1, p2, p3, t) {
+        const u = 1 - t;
+        const tt = t * t;
+        const uu = u * u;
+        return {
+          x: uu * u * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + tt * t * p3.x,
+          y: uu * u * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + tt * t * p3.y
+        };
+      }
+
+      function wrapAnglePi(a) {
+        let r = a % TAU;
+        if (r > Math.PI) r -= TAU;
+        if (r < -Math.PI) r += TAU;
+        return r;
+      }
+
+      /* ======================================================================
+       * PRE-RENDERED GLOW SPRITES (avoids ~150 radial gradients/frame on mobile)
+       * ====================================================================== */
+      function createGlowSprite(innerColor, outerColor, size = 64, midStop = 0.35, midAlpha = 0.5) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const gctx = c.getContext("2d");
+        const half = size * 0.5;
+        const g = gctx.createRadialGradient(half, half, 0.5, half, half, half);
+        g.addColorStop(0, hexAlpha(innerColor, 1));
+        g.addColorStop(midStop, hexAlpha(outerColor, midAlpha));
+        g.addColorStop(1, hexAlpha(outerColor, 0));
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      const sprites = {
+        dust: createGlowSprite("#fffdf5", "#fff1cc", 32, 0.45, 0.4),
+        fireflyWarm: createGlowSprite("#ffffff", "#fae8a8", 48, 0.28, 0.55),
+        fireflyMint: createGlowSprite("#ffffff", "#e3fad2", 48, 0.28, 0.55),
+        babysBreath: createGlowSprite("#ffffff", CONFIG.wrap.babysBreath, 28, 0.48, 0.72),
+        butterflyAura: createGlowSprite("#fff6e2", "#fff6e2", 64, 0.35, 0.35),
+        lilyAura: createGlowSprite(CONFIG.lily.glow, CONFIG.lily.petalLight, 96, 0.48, 0.38),
+        throatGlow: createGlowSprite("#f9ffeb", CONFIG.lily.glow, 64, 0.52, 0.32),
+        sparkleMint: createGlowSprite("#ffffff", CONFIG.lily.glow, 36, 0.38, 0.56),
+        sparklePollen: createGlowSprite("#ffffff", CONFIG.lily.pollen, 36, 0.38, 0.56)
+      };
+
+      /* ======================================================================
+       * MOBILE-LIGHT LO-FI WEB AUDIO ENGINE (70 BPM: Cmaj7, Am7, Fmaj7, G6)
+       * Uses stereo feedback-delay reverb (far lighter than ConvolverNode on phones)
+       * ====================================================================== */
+      class CozyAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.musicBus = null;
+          this.ambienceGain = null;
+          this.ambienceFilter = null;
+          this.muted = false;
+          this.volume = CONFIG.audio.defaultVolume;
+          this.started = false;
+          this.suspendedByTab = false;
+          this.schedulerId = null;
+
+          this.beatSec = 60 / CONFIG.speeds.bpm;
+          this.nextBeatTime = 0;
+          this.beatIndex = 0;
+          this.anchorAudioTime = 0;
+          this.anchorBeat = 0;
+          this.lastGustBoost = 0;
+
+          this.progression = [
+            { bass: 65.41,  chord: [261.63, 329.63, 392.00, 493.88], melody: [587.33, 659.25, 783.99, 523.25] },
+            { bass: 110.00, chord: [220.00, 261.63, 329.63, 392.00], melody: [493.88, 523.25, 659.25, 392.00] },
+            { bass: 87.31,  chord: [174.61, 220.00, 261.63, 329.63], melody: [523.25, 587.33, 659.25, 440.00] },
+            { bass: 98.00,  chord: [196.00, 246.94, 293.66, 329.63], melody: [587.33, 493.88, 659.25, 440.00] }
+          ];
+        }
+
+        start() {
+          // Hint iOS 17+ to play even if the hardware silent switch is enabled
+          try {
+            if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+              navigator.audioSession.type = "playback";
+            }
+          } catch (_) {}
+
+          if (this.started) {
+            this.resumeIfNeeded();
+            return;
+          }
+
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          try {
+            this.ctx = new AudioCtx();
+            this.started = true;
+            this.unlockSilentBuffer();
+
+            if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
+              this.ctx.resume().catch(() => {});
+            }
+
+            this.ctx.addEventListener("statechange", () => {
+              if (!this.ctx) return;
+              if (this.ctx.state === "running" && !this.suspendedByTab) {
+                const now = this.ctx.currentTime;
+                if (this.nextBeatTime < now - 0.5) {
+                  this.nextBeatTime = now + 0.08;
+                  this.anchorAudioTime = this.nextBeatTime;
+                  this.anchorBeat = this.beatIndex;
+                }
+                this.startScheduler();
+              }
+            });
+
+            const now = this.ctx.currentTime;
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.setValueAtTime(0.0001, now);
+            this.masterGain.connect(this.ctx.destination);
+
+            this.musicBus = this.ctx.createBiquadFilter();
+            this.musicBus.type = "lowpass";
+            this.musicBus.frequency.setValueAtTime(1420, now);
+            this.musicBus.Q.setValueAtTime(0.55, now);
+
+            // Dry path
+            const dryGain = this.ctx.createGain();
+            dryGain.gain.setValueAtTime(1 - CONFIG.audio.reverbMix * 0.3, now);
+            this.musicBus.connect(dryGain);
+            dryGain.connect(this.masterGain);
+
+            // Cozy low-CPU stereo feedback-delay reverb
+            this.setupLightReverb(now);
+
+            // Soft short-loop mono rain/breeze texture (fast generation on phones)
+            this.setupAmbience(now);
+
+            this.applyGain(CONFIG.audio.fadeInSec);
+
+            this.nextBeatTime = now + 0.08;
+            this.anchorAudioTime = this.nextBeatTime;
+            this.anchorBeat = 0;
+            this.beatIndex = 0;
+            this.startScheduler();
+          } catch (_) {
+            // Keep visual scene running gracefully even if Web Audio is blocked
+            this.started = false;
+          }
+        }
+
+        // Synchronous 1-sample silent buffer guarantees unlock on older iOS Safari
+        unlockSilentBuffer() {
+          if (!this.ctx) return;
+          try {
+            const buf = this.ctx.createBuffer(1, 1, 22050);
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+          } catch (_) {}
+        }
+
+        resumeIfNeeded() {
+          if (!this.ctx || this.suspendedByTab) return;
+          if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
+            this.unlockSilentBuffer();
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        setupLightReverb(now) {
+          const dL = this.ctx.createDelay(0.6);
+          const dR = this.ctx.createDelay(0.6);
+          dL.delayTime.setValueAtTime(0.21, now);
+          dR.delayTime.setValueAtTime(0.31, now);
+
+          const lpL = this.ctx.createBiquadFilter();
+          const lpR = this.ctx.createBiquadFilter();
+          lpL.type = "lowpass";
+          lpR.type = "lowpass";
+          lpL.frequency.setValueAtTime(1350, now);
+          lpR.frequency.setValueAtTime(1180, now);
+
+          const fbL = this.ctx.createGain();
+          const fbR = this.ctx.createGain();
+          fbL.gain.setValueAtTime(0.42, now);
+          fbR.gain.setValueAtTime(0.40, now);
+
+          const wetGain = this.ctx.createGain();
+          wetGain.gain.setValueAtTime(CONFIG.audio.reverbMix, now);
+
+          this.musicBus.connect(dL);
+          this.musicBus.connect(dR);
+
+          dL.connect(lpL);
+          lpL.connect(fbL);
+          fbL.connect(dR); // subtle cross-feed stereo bloom
+
+          dR.connect(lpR);
+          lpR.connect(fbR);
+          fbR.connect(dL);
+
+          // Route wet stereo signals gently back to master
+          if (this.ctx.createChannelMerger) {
+            const merger = this.ctx.createChannelMerger(2);
+            lpL.connect(merger, 0, 0);
+            lpR.connect(merger, 0, 1);
+            merger.connect(wetGain);
+          } else {
+            lpL.connect(wetGain);
+            lpR.connect(wetGain);
+          }
+          wetGain.connect(this.masterGain);
+        }
+
+        setupAmbience(now) {
+          const sr = this.ctx.sampleRate;
+          const length = Math.floor(sr * 2.0);
+          const buffer = this.ctx.createBuffer(1, length, sr);
+          const data = buffer.getChannelData(0);
+
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.044;
+            b6 = white * 0.115926;
+          }
+
+          // Crossfade end into start for a seamless loop seam
+          const fade = Math.min(Math.floor(sr * 0.08), Math.floor(length * 0.1));
+          for (let i = 0; i < fade; i++) {
+            const t = i / fade;
+            const tailIdx = length - fade + i;
+            data[tailIdx] = data[tailIdx] * (1 - t) + data[i] * t;
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          noise.loop = true;
+
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.setValueAtTime(210, now);
+
+          this.ambienceFilter = this.ctx.createBiquadFilter();
+          this.ambienceFilter.type = "lowpass";
+          this.ambienceFilter.frequency.setValueAtTime(840, now);
+
+          this.ambienceGain = this.ctx.createGain();
+          this.ambienceGain.gain.setValueAtTime(CONFIG.audio.ambienceGain, now);
+
+          const lfo = this.ctx.createOscillator();
+          lfo.type = "sine";
+          lfo.frequency.setValueAtTime(0.085, now);
+          const lfoGain = this.ctx.createGain();
+          lfoGain.gain.setValueAtTime(240, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(this.ambienceFilter.frequency);
+          lfo.start(now);
+
+          noise.connect(hp);
+          hp.connect(this.ambienceFilter);
+          this.ambienceFilter.connect(this.ambienceGain);
+          this.ambienceGain.connect(this.masterGain);
+          noise.start(now);
+        }
+
+        startScheduler() {
+          if (this.schedulerId !== null) return;
+          this.schedulerId = window.setInterval(() => this.schedule(), 110);
+        }
+
+        stopScheduler() {
+          if (this.schedulerId !== null) {
+            window.clearInterval(this.schedulerId);
+            this.schedulerId = null;
+          }
+        }
+
+        notifyWindGust(strength) {
+          if (!this.ctx || !this.ambienceFilter || !this.ambienceGain || this.suspendedByTab) return;
+          if (Math.abs(strength - this.lastGustBoost) < 0.05) return;
+          this.lastGustBoost = strength;
+          const now = this.ctx.currentTime;
+          this.ambienceFilter.frequency.setTargetAtTime(840 + strength * 650, now, 0.35);
+          this.ambienceGain.gain.setTargetAtTime(
+            CONFIG.audio.ambienceGain * (1 + strength * 0.7),
+            now,
+            0.35
+          );
+        }
+
+        setVolume(val) {
+          this.volume = clamp(val, 0, 1);
+          if (this.volume > 0 && this.muted) this.muted = false;
+          this.applyGain(0.14);
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          this.applyGain(this.muted ? CONFIG.audio.fadeOutSec : 0.6);
+          return this.muted;
+        }
+
+        applyGain(fadeSec) {
+          if (!this.ctx || !this.masterGain) return;
+          const now = this.ctx.currentTime;
+          const target = this.muted ? 0.0001 : Math.max(0.0001, this.volume * CONFIG.audio.masterScale);
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+          this.masterGain.gain.linearRampToValueAtTime(target, now + fadeSec);
+        }
+
+        pauseForHiddenTab() {
+          this.stopScheduler();
+          if (!this.ctx || !this.started) return;
+          this.suspendedByTab = true;
+          this.ctx.suspend().catch(() => {});
+        }
+
+        resumeFromHiddenTab() {
+          if (!this.ctx || !this.started) return;
+          this.suspendedByTab = false;
+          this.ctx.resume().then(() => {
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            if (this.nextBeatTime < now - 0.5) {
+              this.nextBeatTime = now + 0.08;
+              this.anchorAudioTime = this.nextBeatTime;
+              this.anchorBeat = this.beatIndex;
+            }
+            this.startScheduler();
+          }).catch(() => {});
+        }
+
+        getBeatPosition(fallbackTimeSec) {
+          if (this.ctx && this.started && this.ctx.state === "running") {
+            return this.anchorBeat + (this.ctx.currentTime - this.anchorAudioTime) / this.beatSec;
+          }
+          return fallbackTimeSec / this.beatSec;
+        }
+
+        schedule() {
+          if (!this.ctx || this.ctx.state !== "running") return;
+          const lookAhead = 0.30;
+          while (this.nextBeatTime < this.ctx.currentTime + lookAhead) {
+            this.triggerBeat(this.beatIndex, this.nextBeatTime);
+            this.nextBeatTime += this.beatSec;
+            this.beatIndex++;
+          }
+        }
+
+        triggerBeat(index, time) {
+          const beatInBar = index % 4;
+          const barIndex = Math.floor(index / 4) % this.progression.length;
+          const chordInfo = this.progression[barIndex];
+
+          if (beatInBar === 0) {
+            chordInfo.chord.forEach((freq, i) => {
+              const offset = i * 0.056 + rand(-0.008, 0.008);
+              this.playSoftTone(freq, time + offset, this.beatSec * 3.85, 0.09, "sine", "triangle", 0.24);
+            });
+            this.playBass(chordInfo.bass, time, this.beatSec * 3.7, 0.14);
+          } else if (beatInBar === 2) {
+            const pick = chordInfo.chord[1 + (barIndex % 2)];
+            this.playSoftTone(pick, time, this.beatSec * 2.1, 0.048, "sine", "triangle", 0.18);
+          }
+
+          if ((beatInBar === 1 && Math.random() < 0.72) || (beatInBar === 3 && Math.random() < 0.65)) {
+            const mFreq = chordInfo.melody[(barIndex + beatInBar + Math.floor(Math.random() * 2)) % chordInfo.melody.length];
+            const jitter = Math.random() < 0.35 ? this.beatSec * 0.5 : 0;
+            this.playMusicBox(mFreq, time + jitter, this.beatSec * 1.9, 0.036);
+          }
+        }
+
+        playSoftTone(freq, time, dur, peak, typeA, typeB, blendB) {
+          const oscA = this.ctx.createOscillator();
+          const oscB = this.ctx.createOscillator();
+          const env = this.ctx.createGain();
+          const bGain = this.ctx.createGain();
+
+          oscA.type = typeA;
+          oscB.type = typeB;
+          oscA.frequency.setValueAtTime(freq, time);
+          oscB.frequency.setValueAtTime(freq * 1.0018, time);
+          bGain.gain.setValueAtTime(blendB, time);
+
+          env.gain.setValueAtTime(0.0001, time);
+          env.gain.linearRampToValueAtTime(peak, time + 0.09);
+          env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+          oscA.connect(env);
+          oscB.connect(bGain);
+          bGain.connect(env);
+          env.connect(this.musicBus);
+
+          oscA.start(time);
+          oscB.start(time);
+          oscA.stop(time + dur + 0.05);
+          oscB.stop(time + dur + 0.05);
+        }
+
+        playBass(freq, time, dur, peak) {
+          const osc = this.ctx.createOscillator();
+          const harmonic = this.ctx.createOscillator();
+          const hGain = this.ctx.createGain();
+          const env = this.ctx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, time);
+          harmonic.type = "sine";
+          harmonic.frequency.setValueAtTime(freq * 2, time);
+          hGain.gain.setValueAtTime(0.28, time);
+
+          env.gain.setValueAtTime(0.0001, time);
+          env.gain.linearRampToValueAtTime(peak, time + 0.14);
+          env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+          osc.connect(env);
+          harmonic.connect(hGain);
+          hGain.connect(env);
+          env.connect(this.musicBus);
+
+          osc.start(time);
+          harmonic.start(time);
+          osc.stop(time + dur + 0.06);
+          harmonic.stop(time + dur + 0.06);
+        }
+
+        playMusicBox(freq, time, dur, peak) {
+          const osc = this.ctx.createOscillator();
+          const overtone = this.ctx.createOscillator();
+          const oGain = this.ctx.createGain();
+          const env = this.ctx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, time);
+          overtone.type = "sine";
+          overtone.frequency.setValueAtTime(freq * 2, time);
+          oGain.gain.setValueAtTime(0.18, time);
+
+          env.gain.setValueAtTime(0.0001, time);
+          env.gain.linearRampToValueAtTime(peak, time + 0.015);
+          env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+          osc.connect(env);
+          overtone.connect(oGain);
+          oGain.connect(env);
+          env.connect(this.musicBus);
+
+          osc.start(time);
+          overtone.start(time);
+          osc.stop(time + dur + 0.05);
+          overtone.stop(time + dur + 0.05);
+        }
+
+        playBloomChime(isOpening) {
+          if (!this.ctx || this.muted || this.ctx.state !== "running") return;
+          const now = this.ctx.currentTime;
+          const notes = isOpening ? [523.25, 659.25, 783.99, 987.77] : [659.25, 523.25, 392.0];
+          notes.forEach((f, i) => {
+            this.playMusicBox(f, now + i * 0.072, 1.35, 0.032);
+          });
+        }
+      }
+
+      /* ======================================================================
+       * SCENE STATE & DOM
+       * ====================================================================== */
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const bgCanvas = document.createElement("canvas");
+      const bgCtx = bgCanvas.getContext("2d", { alpha: false });
+
+      const introOverlay = document.getElementById("intro-overlay");
+      const startBtn = document.getElementById("start-btn");
+      const controls = document.getElementById("controls");
+      const muteBtn = document.getElementById("mute-btn");
+      const iconOn = document.getElementById("icon-sound-on");
+      const iconOff = document.getElementById("icon-sound-off");
+      const volumeSlider = document.getElementById("volume-slider");
+      const hintEl = document.getElementById("hint");
+
+      const audio = new CozyAudioEngine();
+
+      const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let prefersReducedMotion = reducedMotionQuery.matches;
+      if (reducedMotionQuery.addEventListener) {
+        reducedMotionQuery.addEventListener("change", (e) => {
+          prefersReducedMotion = e.matches;
+        });
+      }
+
+      let W = 0;
+      let H = 0;
+      let DPR = 1;
+      let U = 1;
+      let pivotX = 0;
+      let pivotY = 0;
+      let sillY = 0;
+
+      let simTime = 0;
+      let realTime = 0;
+      let beatPos = 0;
+      let lastFrameTs = 0;
+      let rafId = null;
+      let resizePending = false;
+      let isHidden = document.hidden;
+      let hasInteracted = false;
+
+      // Single-pointer tracking for rock-solid touch drag & tap
+      let activePointerId = null;
+      const bouquetRot = {
+        yaw: 0,
+        vel: 0,
+        dragging: false,
+        moved: false,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastTime: 0
+      };
+
+      const pointer = {
+        x: -9999,
+        y: -9999,
+        active: false
+      };
+
+      const gust = {
+        active: false,
+        progress: 0,
+        dir: 1,
+        strength: 0,
+        timer: rand(8, 13)
+      };
+
+      const lilies = [];
+      const leaves = [];
+      const babysBreath = [];
+      const ferns = [];
+      const lowerStems = [];
+      const dustMotes = [];
+      const fireflies = [];
+      const fallingItems = [];
+      const particles = [];
+
+      const butterfly = {
+        state: "waiting",
+        timer: rand(CONFIG.speeds.butterflyFirstMin, CONFIG.speeds.butterflyFirstMax),
+        x: -100,
+        y: -100,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        flapPhase: 0,
+        wingOpen: 1,
+        segT: 0,
+        path: null,
+        queue: [],
+        exitInfo: null,
+        targetLily: null,
+        perchTime: 0,
+        scale: 1,
+        hueShift: 0
+      };
+
+      /* ======================================================================
+       * BUILD BOUQUET ENTITIES
+       * ====================================================================== */
+      function buildLilies() {
+        lilies.length = 0;
+        CONFIG.layout.forEach((spec, idx) => {
+          const petals = [];
+          const outerCount = 3;
+          const innerCount = 3;
+          for (let i = 0; i < outerCount + innerCount; i++) {
+            const isInner = i >= outerCount;
+            const idxInRing = isInner ? i - outerCount : i;
+            const openDelay = isInner ? 0.28 + (idxInRing / innerCount) * 0.42 : (idxInRing / outerCount) * 0.34;
+            const closeDelay = isInner ? ((innerCount - 1 - idxInRing) / innerCount) * 0.32 : 0.24 + ((outerCount - 1 - idxInRing) / outerCount) * 0.38;
+            petals.push({
+              ring: isInner ? 1 : 0,
+              baseAngle: (idxInRing / 3) * TAU + (isInner ? Math.PI / 3 : 0),
+              lengthMul: (isInner ? 0.96 : 1.02) * rand(0.96, 1.04),
+              widthMul: (isInner ? 0.40 : 0.36) * rand(0.94, 1.06),
+              openDelay,
+              closeDelay,
+              openVal: spec.state
+            });
+          }
+
+          lilies.push({
+            id: idx,
+            lx: spec.x,
+            ly: spec.y,
+            lz: spec.z,
+            scale: spec.scale,
+            dir: normalizeVec({ x: spec.dir[0], y: spec.dir[1], z: spec.dir[2] }),
+            targetState: spec.state >= 0.85 ? 1.0 : spec.state,
+            isFullyOpen: spec.state >= 0.85,
+            animFrom: spec.state,
+            animTo: spec.state,
+            animT: 1,
+            animActive: false,
+            glowPulse: 0,
+            rotAngle: rand(0, TAU),
+            rotPhase: rand(0, TAU),
+            rotDir: idx % 2 === 0 ? 1 : -1,
+            rotSpeed: TAU / rand(CONFIG.speeds.rotationMinSec, CONFIG.speeds.rotationMaxSec),
+            swayPhase: rand(0, TAU),
+            breathPhase: rand(0, TAU),
+            leanX: 0,
+            leanY: 0,
+            leanVX: 0,
+            leanVY: 0,
+            dipY: 0,
+            dipVY: 0,
+            screenX: 0,
+            screenY: 0,
+            screenZ: 0,
+            screenR: 38,
+            screenPersp: 1,
+            breath: 0,
+            petals
+          });
+        });
+      }
+
+      function buildFoliage() {
+        leaves.length = 0;
+        const leafCount = 16;
+        for (let i = 0; i < leafCount; i++) {
+          const theta = (i / leafCount) * TAU + rand(-0.14, 0.14);
+          const flareR = rand(105, 162);
+          const tipY = rand(-225, -135);
+          leaves.push({
+            theta,
+            lx: Math.sin(theta) * flareR,
+            ly: tipY,
+            lz: Math.cos(theta) * flareR * 0.82,
+            width: rand(14, 21),
+            arch: rand(0.18, 0.42),
+            phase: rand(0, TAU),
+            leanX: 0, leanY: 0, leanVX: 0, leanVY: 0,
+            tint: Math.random() < 0.5 ? CONFIG.lily.leafMid : CONFIG.lily.leafLight
+          });
+        }
+
+        babysBreath.length = 0;
+        const bbCount = 11;
+        for (let i = 0; i < bbCount; i++) {
+          const theta = (i / bbCount) * TAU + rand(-0.16, 0.16);
+          const r = rand(84, 146);
+          const y = rand(-258, -162);
+          const florets = [];
+          const count = 6 + Math.floor(Math.random() * 5);
+          for (let f = 0; f < count; f++) {
+            florets.push({
+              ox: rand(-22, 22),
+              oy: rand(-28, 12),
+              r: rand(2.3, 3.8),
+              phase: rand(0, TAU)
+            });
+          }
+          babysBreath.push({
+            lx: Math.sin(theta) * r,
+            ly: y,
+            lz: Math.cos(theta) * r * 0.78,
+            phase: rand(0, TAU),
+            leanX: 0, leanY: 0, leanVX: 0, leanVY: 0,
+            florets
+          });
+        }
+
+        ferns.length = 0;
+        const fernCount = 9;
+        for (let i = 0; i < fernCount; i++) {
+          const theta = (i / fernCount) * TAU + 0.25 + rand(-0.14, 0.14);
+          const r = rand(110, 165);
+          const y = rand(-248, -148);
+          ferns.push({
+            lx: Math.sin(theta) * r,
+            ly: y,
+            lz: Math.cos(theta) * r * 0.80,
+            pairs: 7 + Math.floor(Math.random() * 3),
+            phase: rand(0, TAU),
+            leanX: 0, leanY: 0, leanVX: 0, leanVY: 0
+          });
+        }
+
+        lowerStems.length = 0;
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * TAU + rand(-0.2, 0.2);
+          const r = rand(8, 34);
+          lowerStems.push({
+            lx: Math.sin(a) * r,
+            lz: Math.cos(a) * r,
+            len: rand(128, 160),
+            w: rand(5.2, 7.6)
+          });
+        }
+      }
+
+      function buildAmbient() {
+        dustMotes.length = 0;
+        for (let i = 0; i < CONFIG.ambient.dustMotes; i++) {
+          dustMotes.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            vx: rand(3, 11),
+            vy: rand(-7, 4),
+            size: rand(1.1, 2.5),
+            phase: rand(0, TAU),
+            twinkle: rand(0.6, 1.5)
+          });
+        }
+
+        fireflies.length = 0;
+        for (let i = 0; i < CONFIG.ambient.fireflies; i++) {
+          fireflies.push({
+            x: Math.random() * W,
+            y: Math.random() * H * 0.86,
+            vx: rand(-8, 8),
+            vy: rand(-5, 4),
+            size: rand(1.8, 3.6),
+            phase: rand(0, TAU),
+            twinkle: rand(0.65, 1.4),
+            warm: Math.random() < 0.55
+          });
+        }
+
+        fallingItems.length = 0;
+        for (let i = 0; i < CONFIG.ambient.fallingItems; i++) {
+          fallingItems.push(createFallingItem(true));
+        }
+      }
+
+      function createFallingItem(initialDelay = false) {
+        const isLeaf = Math.random() < 0.28;
+        const spawnLily = lilies[Math.floor(Math.random() * lilies.length)];
+        const startX = spawnLily && !initialDelay ? spawnLily.screenX + rand(-18, 18) : pivotX + rand(-130, 130) * U;
+        const startY = spawnLily && !initialDelay ? spawnLily.screenY + rand(-6, 10) : pivotY - rand(140, 260) * U;
+        return {
+          isLeaf,
+          x: startX,
+          y: startY,
+          targetY: sillY + rand(-4, 24),
+          vy: rand(16, 26),
+          spiralPhase: rand(0, TAU),
+          spiralAmp: rand(20, 42),
+          rot: rand(0, TAU),
+          rotSpeed: rand(-1.3, 1.3),
+          tumblePhase: rand(0, TAU),
+          scale: rand(0.75, 1.15) * clamp(U, 0.72, 1.15),
+          delay: initialDelay ? rand(1.5, 9.5) : rand(2.5, 6.5),
+          landed: false,
+          fadeTimer: 0,
+          tint: isLeaf ? CONFIG.lily.leafLight : (Math.random() < 0.5 ? CONFIG.lily.petalLight : CONFIG.lily.petalTip)
+        };
+      }
+
+      function spawnSparkles(x, y, count, isPollenMix = true) {
+        for (let i = 0; i < count; i++) {
+          if (particles.length >= CONFIG.ambient.maxParticles) particles.shift();
+          const a = rand(0, TAU);
+          const spd = rand(10, 38);
+          particles.push({
+            x: x + Math.cos(a) * rand(2, 15),
+            y: y + Math.sin(a) * rand(2, 10),
+            vx: Math.cos(a) * spd * 0.7,
+            vy: -rand(16, 48),
+            size: rand(1.5, 3.6),
+            life: 0,
+            maxLife: rand(1.3, 2.5),
+            phase: rand(0, TAU),
+            isPollen: isPollenMix && i % 3 === 0
+          });
+        }
+      }
+
+      /* ======================================================================
+       * VIEWPORT METRICS, OFF-SCREEN BACKGROUND CACHE & 3D PROJECTION
+       * ====================================================================== */
+      function getViewportSize() {
+        const vv = window.visualViewport;
+        if (vv) {
+          return {
+            w: Math.max(240, Math.round(vv.width)),
+            h: Math.max(240, Math.round(vv.height))
+          };
+        }
+        return {
+          w: Math.max(240, window.innerWidth),
+          h: Math.max(240, window.innerHeight)
+        };
+      }
+
+      function renderStaticRoomCache() {
+        bgCanvas.width = W;
+        bgCanvas.height = H;
+
+        // Primary diagonal wall gradient: warm cream-peach near window -> soft lavender corner
+        const bg = bgCtx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, CONFIG.room.wallTopLeft);
+        bg.addColorStop(0.52, CONFIG.room.wallMid);
+        bg.addColorStop(1, CONFIG.room.wallBottomRight);
+        bgCtx.fillStyle = bg;
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Soft ambient radial warmth hugging behind the bouquet
+        const halo = bgCtx.createRadialGradient(
+          pivotX, pivotY - 115 * U, 18 * U,
+          pivotX, pivotY - 115 * U, Math.max(W, H) * 0.46
+        );
+        halo.addColorStop(0, hexAlpha("#fff9ee", 0.56));
+        halo.addColorStop(0.42, hexAlpha("#f9dfd6", 0.24));
+        halo.addColorStop(1, hexAlpha("#d9cae0", 0));
+        bgCtx.fillStyle = halo;
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Softly out-of-focus room corner shadow on right
+        const corner = bgCtx.createLinearGradient(W * 0.65, 0, W, 0);
+        corner.addColorStop(0, "rgba(182, 162, 192, 0)");
+        corner.addColorStop(1, "rgba(156, 138, 174, 0.24)");
+        bgCtx.fillStyle = corner;
+        bgCtx.fillRect(W * 0.65, 0, W * 0.35, H);
+
+        // Sunlit blurred window pane along top-left edge
+        const winW = W * 0.28;
+        const winH = H * 0.64;
+        const wg = bgCtx.createRadialGradient(winW * 0.15, winH * 0.22, 10, winW * 0.25, winH * 0.28, Math.max(winW, winH) * 0.85);
+        wg.addColorStop(0, hexAlpha(CONFIG.room.windowGlow, 0.68));
+        wg.addColorStop(0.55, hexAlpha(CONFIG.room.windowGlow, 0.20));
+        wg.addColorStop(1, hexAlpha(CONFIG.room.windowGlow, 0));
+        bgCtx.fillStyle = wg;
+        bgCtx.fillRect(0, 0, winW * 1.4, winH * 1.3);
+
+        bgCtx.strokeStyle = CONFIG.room.windowFrame;
+        bgCtx.lineWidth = Math.max(10, W * 0.015);
+        bgCtx.beginPath();
+        bgCtx.moveTo(winW * 0.42, 0);
+        bgCtx.lineTo(winW * 0.34, winH * 0.85);
+        bgCtx.moveTo(0, winH * 0.38);
+        bgCtx.lineTo(winW * 0.66, winH * 0.32);
+        bgCtx.stroke();
+
+        // Cozy softly blurred wooden windowsill ledge
+        const sg = bgCtx.createLinearGradient(0, sillY - 12, 0, H);
+        sg.addColorStop(0, "rgba(236, 210, 190, 0)");
+        sg.addColorStop(0.14, hexAlpha(CONFIG.room.sillTop, 0.86));
+        sg.addColorStop(0.45, hexAlpha(CONFIG.room.sillEdge, 0.90));
+        sg.addColorStop(1, hexAlpha("#ab8980", 0.94));
+        bgCtx.fillStyle = sg;
+        bgCtx.fillRect(0, sillY - 12, W, H - sillY + 12);
+
+        bgCtx.fillStyle = "rgba(255, 246, 232, 0.36)";
+        bgCtx.fillRect(0, sillY + 6, W, 3);
+      }
+
+      function updateMetrics(force = false) {
+        const size = getViewportSize();
+        if (!force && Math.abs(size.w - W) < 1 && Math.abs(size.h - H) < 2) return;
+
+        const prevW = W || size.w;
+        const prevH = H || size.h;
+        W = size.w;
+        H = size.h;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        // Adaptive framing for both portrait phones and short landscape phones
+        U = clamp(Math.min((W * 0.96) / 400, (H * 0.88) / 520), 0.50, 1.32);
+        pivotX = W * 0.5;
+        const verticalShift = H < 500 ? 60 * U : 76 * U;
+        pivotY = H * 0.5 + verticalShift;
+        sillY = pivotY + 132 * U;
+
+        renderStaticRoomCache();
+
+        // Rescale ambient particles gently when rotating phone
+        if (prevW > 0 && prevH > 0 && dustMotes.length) {
+          const sx = W / prevW;
+          const sy = H / prevH;
+          for (const d of dustMotes) {
+            d.x *= sx;
+            d.y *= sy;
+          }
+          for (const f of fireflies) {
+            f.x *= sx;
+            f.y *= sy;
+          }
+        }
+      }
+
+      function scheduleResize() {
+        if (resizePending) return;
+        resizePending = true;
+        requestAnimationFrame(() => {
+          resizePending = false;
+          updateMetrics(false);
+          if (isHidden) renderFrame();
+        });
+      }
+
+      function rotateYVec(v, yaw) {
+        const c = Math.cos(yaw);
+        const s = Math.sin(yaw);
+        return {
+          x: v.x * c + v.z * s,
+          y: v.y,
+          z: -v.x * s + v.z * c
+        };
+      }
+
+      function projectPoint(lx, ly, lz, yaw, swayX = 0, swayY = 0) {
+        const c = Math.cos(yaw);
+        const s = Math.sin(yaw);
+        const rx = lx * c + lz * s + swayX;
+        const ry = ly + swayY;
+        const rz = -lx * s + lz * c;
+        const fov = 920;
+        const persp = fov / (fov - rz);
+        return {
+          x: pivotX + rx * U * persp,
+          y: pivotY + ry * U * persp,
+          z: rz,
+          persp
+        };
+      }
+
+      function getGlobalSway() {
+        const musicSway = Math.sin(beatPos * Math.PI * 0.5);
+        return (Math.sin(simTime * 0.56) * 0.58 + musicSway * 0.42) * CONFIG.speeds.swayAmp;
+      }
+
+      function getGustAtX(screenX) {
+        if (!gust.active) return 0;
+        const nx = clamp(screenX / Math.max(1, W), -0.3, 1.3);
+        const front = gust.dir > 0 ? gust.progress : 1 - gust.progress;
+        const dist = nx - front;
+        return gust.dir * Math.exp(-(dist * dist) / 0.05) * 1.2;
+      }
+
+      /* ======================================================================
+       * BUTTERFLY STATE MACHINE
+       * ====================================================================== */
+      function launchButterfly() {
+        const fromLeft = Math.random() < 0.5;
+        const startX = fromLeft ? -55 : W + 55;
+        const startY = rand(0.14, 0.42) * H;
+        const exitLeft = Math.random() < 0.5 ? !fromLeft : fromLeft;
+
+        const frontOpen = lilies.filter((l) => l.screenZ > -10 && l.targetState >= 0.85);
+        const fallback = lilies.filter((l) => l.screenZ > -15);
+        const pool = frontOpen.length ? frontOpen : (fallback.length ? fallback : lilies);
+        const target = pool[Math.floor(Math.random() * pool.length)];
+
+        const midX = pivotX + rand(-0.24, 0.24) * W;
+        const midY = Math.max(48, pivotY - rand(195, 300) * U);
+
+        butterfly.x = startX;
+        butterfly.y = startY;
+        butterfly.targetLily = target;
+        butterfly.scale = clamp(U * rand(0.88, 1.06), 0.72, 1.15);
+        butterfly.hueShift = Math.random();
+        butterfly.wingOpen = 1;
+
+        const p0 = { x: startX, y: startY };
+        const p1 = { x: lerp(startX, midX, 0.4), y: midY - rand(28, 76) };
+        const p2 = { x: midX + (fromLeft ? -55 : 55), y: midY + rand(-22, 46) };
+        const p3 = { x: midX, y: midY };
+
+        const q0 = p3;
+        const q1 = { x: lerp(midX, target.screenX, 0.35) + rand(-65, 65), y: Math.max(36, Math.min(midY, target.screenY) - rand(36, 80)) };
+        const q2 = { x: target.screenX + rand(-44, 44), y: target.screenY - rand(44, 84) };
+        const q3 = { x: target.screenX, y: target.screenY - target.screenR * 0.25 };
+
+        butterfly.queue = [
+          { kind: "curve", p0, p1, p2, p3, dur: rand(3.0, 4.4) },
+          { kind: "approach", p0: q0, p1: q1, p2: q2, p3: q3, dur: rand(2.4, 3.4) }
+        ];
+        butterfly.exitInfo = {
+          exitX: exitLeft ? -72 : W + 72,
+          exitY: rand(0.1, 0.36) * H
+        };
+        butterfly.path = butterfly.queue.shift();
+        butterfly.segT = 0;
+        butterfly.state = "flying";
+      }
+
+      function updateButterfly(dt, mScale) {
+        if (butterfly.state === "waiting") {
+          butterfly.timer -= dt;
+          if (butterfly.timer <= 0) launchButterfly();
+          return;
+        }
+
+        const speedDt = dt * lerp(0.55, 1, mScale);
+
+        if (butterfly.state === "flying" || butterfly.state === "leaving") {
+          butterfly.flapPhase += speedDt * 34;
+          butterfly.wingOpen = Math.sin(butterfly.flapPhase);
+
+          butterfly.segT += speedDt / butterfly.path.dur;
+          const t = clamp(butterfly.segT, 0, 1);
+          const eased = butterfly.state === "leaving" ? t * (0.65 + 0.35 * t) : easeInOutSine(t);
+
+          let endPt = butterfly.path.p3;
+          if (butterfly.path.kind === "approach" && butterfly.targetLily) {
+            endPt = {
+              x: butterfly.targetLily.screenX,
+              y: butterfly.targetLily.screenY - butterfly.targetLily.screenR * 0.24
+            };
+          }
+
+          const pt = cubicBezierPoint(butterfly.path.p0, butterfly.path.p1, butterfly.path.p2, endPt, eased);
+          const wobbleEnv = Math.sin(t * Math.PI);
+          const nx = pt.x + Math.sin(simTime * 5.2) * 9 * wobbleEnv;
+          const ny = pt.y + Math.cos(simTime * 6.8) * 7 * wobbleEnv;
+
+          butterfly.vx = (nx - butterfly.x) / Math.max(dt, 0.001);
+          butterfly.vy = (ny - butterfly.y) / Math.max(dt, 0.001);
+          butterfly.x = nx;
+          butterfly.y = ny;
+
+          if (Math.hypot(butterfly.vx, butterfly.vy) > 6) {
+            const targetAngle = Math.atan2(butterfly.vy, butterfly.vx);
+            butterfly.angle += wrapAnglePi(targetAngle - butterfly.angle) * clamp(dt * 7, 0, 1);
+          }
+
+          if (butterfly.segT >= 1) {
+            if (butterfly.queue.length > 0) {
+              butterfly.path = butterfly.queue.shift();
+              butterfly.segT = 0;
+            } else if (butterfly.state === "flying") {
+              butterfly.state = "landed";
+              butterfly.perchTime = rand(2.8, 4.6);
+              if (butterfly.targetLily) {
+                butterfly.targetLily.dipVY += 34;
+                spawnSparkles(butterfly.x, butterfly.y, 4, true);
+              }
+            } else {
+              butterfly.state = "waiting";
+              butterfly.timer = rand(CONFIG.speeds.butterflyReturnMin, CONFIG.speeds.butterflyReturnMax);
+            }
+          }
+        } else if (butterfly.state === "landed") {
+          const tl = butterfly.targetLily;
+          if (tl) {
+            butterfly.x = tl.screenX;
+            butterfly.y = tl.screenY - tl.screenR * 0.24;
+          }
+          butterfly.flapPhase += speedDt * 2.1;
+          butterfly.wingOpen = 0.30 + 0.60 * (0.5 + 0.5 * Math.sin(butterfly.flapPhase));
+          butterfly.angle += wrapAnglePi(-Math.PI * 0.35 - butterfly.angle) * clamp(dt * 3, 0, 1);
+
+          butterfly.perchTime -= dt;
+          if (butterfly.perchTime <= 0) {
+            const p0 = { x: butterfly.x, y: butterfly.y };
+            const ex = butterfly.exitInfo.exitX;
+            const ey = butterfly.exitInfo.exitY;
+            const p1 = { x: p0.x + (ex > p0.x ? 75 : -75), y: Math.max(24, p0.y - rand(95, 160)) };
+            const p2 = { x: lerp(p0.x, ex, 0.55), y: lerp(p0.y, ey, 0.4) + rand(-60, 50) };
+            butterfly.path = { kind: "curve", p0, p1, p2, p3: { x: ex, y: ey }, dur: rand(3.6, 5.0) };
+            butterfly.segT = 0;
+            butterfly.state = "leaving";
+          }
+        }
+      }
+
+      /* ======================================================================
+       * SIMULATION UPDATES
+       * ====================================================================== */
+      function updateWind(dt) {
+        if (!gust.active) {
+          gust.timer -= dt;
+          gust.strength = lerp(gust.strength, 0, clamp(dt * 2, 0, 1));
+          if (gust.timer <= 0) {
+            gust.active = true;
+            gust.progress = -0.25;
+            gust.dir = Math.random() < 0.72 ? 1 : -1;
+          }
+        } else {
+          gust.progress += dt * 0.44;
+          gust.strength = Math.sin(clamp((gust.progress + 0.2) / 1.4, 0, 1) * Math.PI);
+          if (gust.progress > 1.25) {
+            gust.active = false;
+            gust.strength = 0;
+            gust.timer = rand(CONFIG.speeds.gustMinDelay, CONFIG.speeds.gustMaxDelay);
+          }
+        }
+        audio.notifyWindGust(gust.strength);
+      }
+
+      function updateBouquetRotation(dt) {
+        if (bouquetRot.dragging) return;
+        bouquetRot.yaw = wrapAnglePi(bouquetRot.yaw);
+        const k = 3.6;
+        const damp = 3.9;
+        const acc = -bouquetRot.yaw * k - bouquetRot.vel * damp;
+        bouquetRot.vel += acc * dt;
+        bouquetRot.yaw += bouquetRot.vel * dt;
+      }
+
+      function updateLeanSpring(item, baseScreenX, baseScreenY, radius, dt) {
+        let repelX = 0;
+        let repelY = 0;
+        if (pointer.active && !bouquetRot.dragging) {
+          const dx = baseScreenX - pointer.x;
+          const dy = baseScreenY - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          const influence = radius + 68 * U;
+          if (dist < influence && dist > 0.01) {
+            const f = Math.pow(1 - dist / influence, 1.7) * 34;
+            repelX = (dx / dist) * f;
+            repelY = (dy / dist) * f * 0.42;
+          }
+        }
+        const k = 30;
+        const damp = 6.2;
+        item.leanVX += ((repelX - item.leanX) * k - item.leanVX * damp) * dt;
+        item.leanVY += ((repelY - item.leanY) * k - item.leanVY * damp) * dt;
+        item.leanX += item.leanVX * dt;
+        item.leanY += item.leanVY * dt;
+      }
+
+      function updateEntities(dt, mScale) {
+        const gSway = getGlobalSway();
+        const musicPulse = Math.pow(0.5 + 0.5 * Math.cos(beatPos * Math.PI), 2);
+        const musicSway = Math.sin(beatPos * Math.PI * 0.5);
+
+        for (const lily of lilies) {
+          const baseProj = projectPoint(lily.lx, lily.ly, lily.lz, bouquetRot.yaw, gSway * 0.55, 0);
+          const localGust = getGustAtX(baseProj.x);
+
+          const indSwayX =
+            Math.sin(simTime * 0.72 + lily.swayPhase) * 6.5 +
+            musicSway * 3.0 +
+            localGust * 20;
+          const indSwayY = Math.cos(simTime * 0.94 + lily.swayPhase) * 2.4 + Math.abs(localGust) * 4.5;
+
+          updateLeanSpring(lily, baseProj.x, baseProj.y, 48 * lily.scale * U, dt);
+
+          lily.dipVY += ((0 - lily.dipY) * 44 - lily.dipVY * 6.5) * dt;
+          lily.dipY += lily.dipVY * dt;
+
+          const p = projectPoint(
+            lily.lx,
+            lily.ly,
+            lily.lz,
+            bouquetRot.yaw,
+            gSway * 0.75 + indSwayX + lily.leanX,
+            indSwayY + lily.leanY + lily.dipY
+          );
+
+          lily.screenX = p.x;
+          lily.screenY = p.y;
+          lily.screenZ = p.z;
+          lily.screenPersp = p.persp;
+          lily.screenR = 46 * lily.scale * U * p.persp;
+
+          const rotEase = 1 + 0.30 * Math.sin(simTime * 0.32 + lily.rotPhase);
+          lily.rotAngle += lily.rotSpeed * lily.rotDir * rotEase * dt * mScale;
+
+          if (lily.animActive) {
+            const isOpening = lily.animTo > lily.animFrom;
+            const dur = isOpening ? 1.85 : 1.2;
+            lily.animT += dt / dur;
+            if (lily.animT >= 1) {
+              lily.animT = 1;
+              lily.animActive = false;
+              lily.targetState = lily.animTo;
+              for (const pt of lily.petals) pt.openVal = lily.animTo;
+            } else {
+              for (const pt of lily.petals) {
+                if (isOpening) {
+                  const ptT = clamp((lily.animT - pt.openDelay) / (1 - pt.openDelay), 0, 1);
+                  pt.openVal = lerp(lily.animFrom, lily.animTo, easeOutElasticSoft(ptT));
+                } else {
+                  const ptT = clamp((lily.animT - pt.closeDelay) / (1 - pt.closeDelay), 0, 1);
+                  pt.openVal = lerp(lily.animFrom, lily.animTo, easeInOutSine(ptT));
+                }
+              }
+            }
+          }
+
+          if (lily.glowPulse > 0) {
+            lily.glowPulse = Math.max(0, lily.glowPulse - dt * 0.72);
+          }
+
+          lily.breath =
+            Math.sin(simTime * CONFIG.speeds.breathFreq * TAU + lily.breathPhase) * 0.048 +
+            musicPulse * 0.018 +
+            Math.abs(localGust) * 0.055;
+        }
+
+        for (const leaf of leaves) {
+          const bp = projectPoint(leaf.lx, leaf.ly, leaf.lz, bouquetRot.yaw, gSway * 0.65, 0);
+          updateLeanSpring(leaf, bp.x, bp.y, 44 * U, dt);
+        }
+
+        for (const bb of babysBreath) {
+          const bp = projectPoint(bb.lx, bb.ly, bb.lz, bouquetRot.yaw, gSway * 0.65, 0);
+          updateLeanSpring(bb, bp.x, bp.y, 38 * U, dt);
+        }
+
+        for (const fr of ferns) {
+          const bp = projectPoint(fr.lx, fr.ly, fr.lz, bouquetRot.yaw, gSway * 0.65, 0);
+          updateLeanSpring(fr, bp.x, bp.y, 42 * U, dt);
+        }
+      }
+
+      function updateAmbient(dt, mScale) {
+        for (const d of dustMotes) {
+          const gustPush = gust.active ? getGustAtX(d.x) * 32 : 0;
+          d.x += (d.vx + gustPush + Math.sin(simTime * 0.45 + d.phase) * 5) * dt * mScale;
+          d.y += (d.vy + Math.cos(simTime * 0.38 + d.phase) * 4) * dt * mScale;
+          if (d.x > W + 16) d.x = -16;
+          if (d.x < -16) d.x = W + 16;
+          if (d.y < -16) d.y = H + 16;
+          if (d.y > H + 16) d.y = -16;
+        }
+
+        for (const f of fireflies) {
+          const gustPush = gust.active ? getGustAtX(f.x) * 26 : 0;
+          f.x += (f.vx + gustPush + Math.sin(simTime * 0.55 + f.phase) * 7) * dt * mScale;
+          f.y += (f.vy + Math.cos(simTime * 0.48 + f.phase) * 5) * dt * mScale;
+          if (f.x < -24) f.x = W + 24;
+          if (f.x > W + 24) f.x = -24;
+          if (f.y < -20) f.y = H * 0.86;
+          if (f.y > H * 0.92) f.y = -18;
+        }
+
+        for (let i = 0; i < fallingItems.length; i++) {
+          const it = fallingItems[i];
+          if (it.delay > 0) {
+            it.delay -= dt;
+            if (it.delay <= 0) {
+              const fresh = createFallingItem(false);
+              fresh.delay = 0;
+              fallingItems[i] = fresh;
+            }
+            continue;
+          }
+          if (!it.landed) {
+            const gustPush = gust.active ? getGustAtX(it.x) * 60 : 0;
+            it.y += it.vy * dt * mScale;
+            it.x += (Math.cos(simTime * 1.35 + it.spiralPhase) * it.spiralAmp + gustPush) * dt * mScale;
+            it.rot += it.rotSpeed * dt * mScale;
+            it.tumblePhase += dt * 2.4 * mScale;
+            if (it.y >= it.targetY) {
+              it.y = it.targetY;
+              it.landed = true;
+              it.fadeTimer = 3.2;
+            }
+          } else {
+            it.fadeTimer -= dt;
+            if (it.fadeTimer <= 0) {
+              fallingItems[i] = createFallingItem(false);
+            }
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.life += dt;
+          pt.x += (pt.vx + Math.sin(simTime * 2.2 + pt.phase) * 8) * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= Math.pow(0.42, dt);
+          pt.vy *= Math.pow(0.55, dt);
+          if (pt.life >= pt.maxLife) particles.splice(i, 1);
+        }
+      }
+
+      /* ======================================================================
+       * RENDERING — CACHED ROOM + DYNAMIC GOLDEN-HOUR LIGHT RAYS
+       * ====================================================================== */
+      function drawRoomBackground() {
+        ctx.drawImage(bgCanvas, 0, 0, W, H);
+
+        // Gently breathing diagonal window light beams
+        ctx.save();
+        const beams = [
+          { x0: -W * 0.04, w0: W * 0.14, x1: W * 0.42, w1: W * 0.24, a: 0.15 },
+          { x0:  W * 0.08, w0: W * 0.10, x1: W * 0.62, w1: W * 0.20, a: 0.11 },
+          { x0:  W * 0.20, w0: W * 0.07, x1: W * 0.80, w1: W * 0.15, a: 0.07 }
+        ];
+        beams.forEach((b, idx) => {
+          const shift = Math.sin(simTime * 0.14 + idx * 1.5) * 14;
+          const rg = ctx.createLinearGradient(b.x0, 0, b.x1, H);
+          rg.addColorStop(0, hexAlpha(CONFIG.room.rayColor, b.a * 1.3));
+          rg.addColorStop(0.55, hexAlpha(CONFIG.room.rayColor, b.a * 0.72));
+          rg.addColorStop(1, hexAlpha(CONFIG.room.rayColor, 0));
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(b.x0 + shift, 0);
+          ctx.lineTo(b.x0 + b.w0 + shift, 0);
+          ctx.lineTo(b.x1 + b.w1 + shift, H);
+          ctx.lineTo(b.x1 + shift, H);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.restore();
+
+        // Soft grounded golden-hour shadow shifting slightly with bouquet sway
+        const shX = pivotX + 26 * U + getGlobalSway() * 0.4;
+        const shY = sillY + 18 * U;
+        const shG = ctx.createRadialGradient(shX, shY, 8 * U, shX, shY, 155 * U);
+        shG.addColorStop(0, hexAlpha(CONFIG.room.sillShadow, 0.28));
+        shG.addColorStop(0.55, hexAlpha(CONFIG.room.sillShadow, 0.12));
+        shG.addColorStop(1, hexAlpha(CONFIG.room.sillShadow, 0));
+        ctx.fillStyle = shG;
+        ctx.beginPath();
+        ctx.ellipse(shX, shY, 155 * U, 28 * U, 0, 0, TAU);
+        ctx.fill();
+      }
+
+      /* ======================================================================
+       * RENDERING — 3D CRAFT PAPER WRAP, TISSUE PAPER & RIBBON
+       * ====================================================================== */
+      function getKraftRimProfile(theta) {
+        const c = Math.cos(theta);
+        const s = Math.sin(theta);
+        const backness = 0.5 - 0.5 * c;
+        const sidePeak = Math.pow(Math.abs(s), 2.4) * 28;
+        const topY = -lerp(62, 148, Math.pow(backness, 0.85)) - sidePeak * 0.7;
+        const topR = lerp(84, 114, backness) + sidePeak * 0.45;
+        return { topY, topR };
+      }
+
+      function buildPaperRenderItems() {
+        const backPanels = [];
+        const frontPanels = [];
+        const backTissue = [];
+        const frontTissue = [];
+
+        const segs = 20;
+        const yaw = bouquetRot.yaw;
+        const gSway = getGlobalSway();
+        const waistR = 28;
+        const botR = 64;
+        const botY = 140;
+
+        for (let i = 0; i < segs; i++) {
+          const t0 = (i / segs) * TAU;
+          const t1 = ((i + 1) / segs) * TAU;
+          const tm = (t0 + t1) * 0.5;
+
+          const p0 = getKraftRimProfile(t0);
+          const p1 = getKraftRimProfile(t1);
+          const swayTop = gSway * 0.25;
+
+          const uTop0 = projectPoint(Math.sin(t0) * p0.topR, p0.topY, Math.cos(t0) * p0.topR, yaw, swayTop, 0);
+          const uTop1 = projectPoint(Math.sin(t1) * p1.topR, p1.topY, Math.cos(t1) * p1.topR, yaw, swayTop, 0);
+          const uW0   = projectPoint(Math.sin(t0) * waistR, 0, Math.cos(t0) * waistR, yaw, 0, 0);
+          const uW1   = projectPoint(Math.sin(t1) * waistR, 0, Math.cos(t1) * waistR, yaw, 0, 0);
+
+          const lB0   = projectPoint(Math.sin(t0) * botR, botY, Math.cos(t0) * botR, yaw, -swayTop * 0.15, 0);
+          const lB1   = projectPoint(Math.sin(t1) * botR, botY, Math.cos(t1) * botR, yaw, -swayTop * 0.15, 0);
+
+          const rotMid = rotateYVec({ x: Math.sin(tm), y: 0, z: Math.cos(tm) }, yaw);
+          const isFront = rotMid.z >= 0;
+
+          const lightDot = clamp(rotMid.x * -0.58 + rotMid.z * 0.62 + 0.35, 0, 1);
+          const outerCol = lightDot > 0.5
+            ? mixHex(CONFIG.wrap.kraftMid, CONFIG.wrap.kraftLight, (lightDot - 0.5) * 2)
+            : mixHex(CONFIG.wrap.kraftDark, CONFIG.wrap.kraftMid, lightDot * 2);
+          const innerCol = mixHex("#a98361", CONFIG.wrap.kraftInner, 0.35 + 0.65 * (1 - lightDot * 0.4));
+
+          const tisLift0 = 18 + Math.sin(t0 * 9 + 0.6) * 8;
+          const tisLift1 = 18 + Math.sin(t1 * 9 + 0.6) * 8;
+          const gustPush = getGustAtX(uTop0.x) * 6;
+          const tTop0 = projectPoint(Math.sin(t0) * (p0.topR - 8), p0.topY - tisLift0, Math.cos(t0) * (p0.topR - 8), yaw, swayTop + gustPush, 0);
+          const tTop1 = projectPoint(Math.sin(t1) * (p1.topR - 8), p1.topY - tisLift1, Math.cos(t1) * (p1.topR - 8), yaw, swayTop + gustPush, 0);
+          const tBase0 = projectPoint(Math.sin(t0) * (p0.topR - 10), p0.topY + 26, Math.cos(t0) * (p0.topR - 10), yaw, swayTop, 0);
+          const tBase1 = projectPoint(Math.sin(t1) * (p1.topR - 10), p1.topY + 26, Math.cos(t1) * (p1.topR - 10), yaw, swayTop, 0);
+
+          const tisCol = mixHex(CONFIG.wrap.tissueShade, CONFIG.wrap.tissueLight, isFront ? 0.55 + lightDot * 0.45 : 0.42 + (1 - lightDot) * 0.38);
+
+          const tissueObj = {
+            z: rotMid.z - 2,
+            pts: [tTop0, tTop1, tBase1, tBase0],
+            color: tisCol,
+            edgeColor: "rgba(255, 252, 245, 0.55)"
+          };
+
+          const seamShade = i % 5 === 0 ? "rgba(128, 94, 66, 0.22)" : null;
+          const upperPanel = {
+            z: rotMid.z,
+            pts: [uTop0, uTop1, uW1, uW0],
+            color: isFront ? outerCol : innerCol,
+            seam: seamShade,
+            edgeHi: isFront ? "rgba(255, 244, 224, 0.35)" : "rgba(255, 240, 215, 0.2)"
+          };
+          const lowerPanel = {
+            z: rotMid.z,
+            pts: [uW0, uW1, lB1, lB0],
+            color: isFront ? outerCol : innerCol,
+            seam: seamShade,
+            edgeHi: null
+          };
+
+          if (isFront) {
+            frontTissue.push(tissueObj);
+            frontPanels.push(lowerPanel, upperPanel);
+          } else {
+            backTissue.push(tissueObj);
+            backPanels.push(lowerPanel, upperPanel);
+          }
+        }
+
+        return { backPanels, frontPanels, backTissue, frontTissue };
+      }
+
+      function drawPaperQuad(p, isTissue = false) {
+        const [a, b, c, d] = p.pts;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineTo(c.x, c.y);
+        ctx.lineTo(d.x, d.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        if (p.seam) {
+          ctx.strokeStyle = p.seam;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(d.x, d.y);
+          ctx.stroke();
+        }
+        if (p.edgeHi) {
+          ctx.strokeStyle = p.edgeHi;
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        if (isTissue) {
+          ctx.strokeStyle = p.edgeColor;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+
+      function drawFrontOverlapFold() {
+        const yaw = bouquetRot.yaw;
+        const rotCenter = rotateYVec({ x: 0, y: 0, z: 1 }, yaw);
+        if (rotCenter.z <= 0.12) return;
+
+        const gSway = getGlobalSway();
+        const topL = projectPoint(-68, -74, 62, yaw, gSway * 0.25, 0);
+        const topR = projectPoint(48, -32, 74, yaw, gSway * 0.25, 0);
+        const midR = projectPoint(28, 0, 29, yaw, 0, 0);
+        const midL = projectPoint(-28, 0, 29, yaw, 0, 0);
+
+        const alpha = clamp((rotCenter.z - 0.12) / 0.45, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const fg = ctx.createLinearGradient(topL.x, topL.y, topR.x, topR.y);
+        fg.addColorStop(0, CONFIG.wrap.kraftLight);
+        fg.addColorStop(0.55, CONFIG.wrap.kraftMid);
+        fg.addColorStop(1, CONFIG.wrap.kraftDark);
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.moveTo(topL.x, topL.y);
+        ctx.lineTo(topR.x, topR.y);
+        ctx.lineTo(midR.x, midR.y);
+        ctx.lineTo(midL.x, midL.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 246, 232, 0.55)";
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(topL.x, topL.y);
+        ctx.lineTo(topR.x, topR.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(116, 82, 58, 0.22)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(topL.x, topL.y + 3);
+        ctx.lineTo(topR.x, topR.y + 3);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawLowerStems() {
+        const yaw = bouquetRot.yaw;
+        const gSway = getGlobalSway();
+        const items = lowerStems.map((st) => {
+          const top = projectPoint(st.lx * 0.42, 6, st.lz * 0.42, yaw, 0, 0);
+          const bot = projectPoint(st.lx, st.len, st.lz, yaw, -gSway * 0.08, 0);
+          return { st, top, bot, z: bot.z };
+        }).sort((a, b) => a.z - b.z);
+
+        ctx.save();
+        ctx.lineCap = "round";
+        for (const it of items) {
+          ctx.strokeStyle = mixHex(CONFIG.lily.stemDark, CONFIG.lily.stemLight, clamp((it.z + 35) / 70, 0, 1));
+          ctx.lineWidth = Math.max(2.6, it.st.w * U * it.bot.persp);
+          ctx.beginPath();
+          ctx.moveTo(it.top.x, it.top.y);
+          ctx.lineTo(it.bot.x, it.bot.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawRibbonAndBow() {
+        const yaw = bouquetRot.yaw;
+        const gSway = getGlobalSway();
+        const waistR = 30.5;
+        const bandH = 14;
+        const segs = 16;
+
+        const bandQuads = [];
+        for (let i = 0; i < segs; i++) {
+          const t0 = (i / segs) * TAU;
+          const t1 = ((i + 1) / segs) * TAU;
+          const tm = (t0 + t1) * 0.5;
+          const rot = rotateYVec({ x: Math.sin(tm), y: 0, z: Math.cos(tm) }, yaw);
+          if (rot.z < -0.15) continue;
+
+          const top0 = projectPoint(Math.sin(t0) * waistR, -bandH * 0.5, Math.cos(t0) * waistR, yaw, 0, 0);
+          const top1 = projectPoint(Math.sin(t1) * waistR, -bandH * 0.5, Math.cos(t1) * waistR, yaw, 0, 0);
+          const bot0 = projectPoint(Math.sin(t0) * waistR, bandH * 0.5, Math.cos(t0) * waistR, yaw, 0, 0);
+          const bot1 = projectPoint(Math.sin(t1) * waistR, bandH * 0.5, Math.cos(t1) * waistR, yaw, 0, 0);
+
+          const light = clamp(rot.x * -0.5 + rot.z * 0.65 + 0.3, 0, 1);
+          bandQuads.push({
+            z: rot.z,
+            pts: [top0, top1, bot1, bot0],
+            color: mixHex(CONFIG.wrap.ribbonDark, CONFIG.wrap.ribbonLight, light)
+          });
+        }
+        bandQuads.sort((a, b) => a.z - b.z);
+        for (const q of bandQuads) {
+          ctx.fillStyle = q.color;
+          ctx.beginPath();
+          ctx.moveTo(q.pts[0].x, q.pts[0].y);
+          ctx.lineTo(q.pts[1].x, q.pts[1].y);
+          ctx.lineTo(q.pts[2].x, q.pts[2].y);
+          ctx.lineTo(q.pts[3].x, q.pts[3].y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = q.color;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+
+        const bowAnchor = projectPoint(0, 0, waistR + 2, yaw, 0, 0);
+        const facingFront = rotateYVec({ x: 0, y: 0, z: 1 }, yaw).z;
+        if (facingFront <= 0.08) return;
+
+        const foreshorten = clamp(facingFront, 0.2, 1);
+        const s = U * bowAnchor.persp;
+        const localGust = getGustAtX(bowAnchor.x);
+
+        for (const side of [-1, 1]) {
+          const flutter1 = Math.sin(simTime * 1.9 + side * 1.1) * 5 + localGust * 20;
+          const flutter2 = Math.sin(simTime * 2.5 + side * 1.9 - 0.8) * 10 + localGust * 36;
+          const tailLen = (side === -1 ? 94 : 108) * s;
+          const baseW = 8.5 * s;
+
+          const startX = bowAnchor.x + side * 6 * s * foreshorten;
+          const startY = bowAnchor.y + 4 * s;
+          const c1x = startX + (side * 22 * foreshorten + flutter1 * 0.6 + gSway * 0.35) * s;
+          const c1y = startY + tailLen * 0.36;
+          const c2x = startX + (side * 34 * foreshorten + flutter2 * 0.85 + gSway * 0.5) * s;
+          const c2y = startY + tailLen * 0.72;
+          const endX = startX + (side * 26 * foreshorten + flutter2 + gSway * 0.65) * s;
+          const endY = startY + tailLen;
+
+          const rg = ctx.createLinearGradient(startX, startY, endX, endY);
+          rg.addColorStop(0, CONFIG.wrap.ribbonLight);
+          rg.addColorStop(0.5, CONFIG.wrap.ribbonMid);
+          rg.addColorStop(1, CONFIG.wrap.ribbonDark);
+
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(startX - baseW * 0.45, startY);
+          ctx.bezierCurveTo(c1x - baseW * 0.7, c1y, c2x - baseW * 0.9, c2y, endX - baseW * 1.05, endY);
+          ctx.lineTo(endX, endY - 12 * s);
+          ctx.lineTo(endX + baseW * 1.05, endY);
+          ctx.bezierCurveTo(c2x + baseW * 0.9, c2y, c1x + baseW * 0.7, c1y, startX + baseW * 0.45, startY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(255, 248, 244, 0.55)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.translate(bowAnchor.x, bowAnchor.y);
+        ctx.scale(foreshorten, 1);
+
+        for (const side of [-1, 1]) {
+          const lift = Math.sin(simTime * 1.3 + side * 0.8) * 1.8 * s + localGust * 4 * s;
+          const lg = ctx.createLinearGradient(0, -14 * s, side * 42 * s, 10 * s);
+          lg.addColorStop(0, CONFIG.wrap.ribbonDark);
+          lg.addColorStop(0.45, CONFIG.wrap.ribbonLight);
+          lg.addColorStop(1, CONFIG.wrap.ribbonMid);
+
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(
+            side * 16 * s, -28 * s + lift,
+            side * 54 * s, -18 * s + lift,
+            side * 44 * s, 6 * s + lift
+          );
+          ctx.bezierCurveTo(
+            side * 34 * s, 20 * s + lift,
+            side * 12 * s, 12 * s,
+            0, 2 * s
+          );
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = hexAlpha(CONFIG.wrap.ribbonDark, 0.36);
+          ctx.lineWidth = 1.2 * s;
+          ctx.beginPath();
+          ctx.moveTo(side * 4 * s, 0);
+          ctx.quadraticCurveTo(side * 22 * s, -4 * s + lift, side * 34 * s, 2 * s + lift);
+          ctx.stroke();
+        }
+
+        const kg = ctx.createRadialGradient(-3 * s, -4 * s, 1, 0, 0, 12 * s);
+        kg.addColorStop(0, CONFIG.wrap.ribbonLight);
+        kg.addColorStop(0.7, CONFIG.wrap.ribbonMid);
+        kg.addColorStop(1, CONFIG.wrap.ribbonDark);
+        ctx.fillStyle = kg;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10.5 * s, 9 * s, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* ======================================================================
+       * RENDERING — LEAVES, BABY'S BREATH, FERN SPRIGS
+       * ====================================================================== */
+      function drawSingleLeaf(leaf) {
+        const gSway = getGlobalSway();
+        const base = projectPoint(Math.sin(leaf.theta) * 16, -2, Math.cos(leaf.theta) * 16, bouquetRot.yaw, 0, 0);
+        const roughTip = projectPoint(leaf.lx, leaf.ly, leaf.lz, bouquetRot.yaw, gSway * 0.6, 0);
+        const localGust = getGustAtX(roughTip.x);
+        const flutter = Math.sin(simTime * 1.15 + leaf.phase) * 7.5 + localGust * 24;
+
+        const tip = projectPoint(
+          leaf.lx,
+          leaf.ly,
+          leaf.lz,
+          bouquetRot.yaw,
+          gSway * 0.72 + flutter + leaf.leanX,
+          Math.abs(localGust) * 6 + leaf.leanY
+        );
+
+        const midX = lerp(base.x, tip.x, 0.48) + (tip.x - base.x) * -leaf.arch * 0.25;
+        const midY = lerp(base.y, tip.y, 0.44) - Math.abs(tip.x - base.x) * leaf.arch * 0.2;
+
+        const dx = tip.x - base.x;
+        const dy = tip.y - base.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const w = leaf.width * U * tip.persp * 0.65;
+
+        const depthLight = clamp((tip.z + 140) / 280, 0, 1);
+
+        const lg = ctx.createLinearGradient(base.x, base.y, tip.x, tip.y);
+        lg.addColorStop(0, mixHex(CONFIG.lily.leafDark, CONFIG.lily.leafMid, depthLight * 0.4));
+        lg.addColorStop(0.55, leaf.tint);
+        lg.addColorStop(1, CONFIG.lily.petalLight);
+
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(base.x - nx * w * 0.28, base.y - ny * w * 0.28);
+        ctx.quadraticCurveTo(midX - nx * w, midY - ny * w, tip.x, tip.y);
+        ctx.quadraticCurveTo(midX + nx * w, midY + ny * w, base.x + nx * w * 0.28, base.y + ny * w * 0.28);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = hexAlpha(CONFIG.lily.vein, 0.34);
+        ctx.lineWidth = Math.max(0.7, 1.0 * U);
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.quadraticCurveTo(midX, midY, tip.x, tip.y);
+        ctx.stroke();
+      }
+
+      function drawBabysBreath(bb) {
+        const gSway = getGlobalSway();
+        const base = projectPoint(bb.lx * 0.14, -4, bb.lz * 0.14, bouquetRot.yaw, 0, 0);
+        const roughTip = projectPoint(bb.lx, bb.ly, bb.lz, bouquetRot.yaw, gSway * 0.6, 0);
+        const localGust = getGustAtX(roughTip.x);
+        const flutter = Math.sin(simTime * 1.45 + bb.phase) * 7 + localGust * 26;
+
+        const tip = projectPoint(
+          bb.lx,
+          bb.ly,
+          bb.lz,
+          bouquetRot.yaw,
+          gSway * 0.72 + flutter + bb.leanX,
+          Math.abs(localGust) * 5 + bb.leanY
+        );
+
+        const midX = lerp(base.x, tip.x, 0.55);
+        const midY = lerp(base.y, tip.y, 0.52);
+
+        ctx.strokeStyle = hexAlpha(CONFIG.wrap.babysBreathStem, 0.72);
+        ctx.lineWidth = Math.max(0.9, 1.3 * U * tip.persp);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.quadraticCurveTo(midX, midY, tip.x, tip.y);
+        ctx.stroke();
+
+        // Fine branch lines first
+        ctx.strokeStyle = hexAlpha(CONFIG.wrap.babysBreathStem, 0.45);
+        ctx.lineWidth = 0.75 * U;
+        ctx.beginPath();
+        for (const f of bb.florets) {
+          const fx = tip.x + f.ox * U * tip.persp + Math.sin(simTime * 1.8 + f.phase) * 1.6;
+          const fy = tip.y + f.oy * U * tip.persp + Math.cos(simTime * 1.5 + f.phase) * 1.3;
+          ctx.moveTo(tip.x, tip.y);
+          ctx.lineTo(fx, fy);
+        }
+        ctx.stroke();
+
+        // Cached sprite stamps for airy cream florets (zero per-floret gradient allocation)
+        for (const f of bb.florets) {
+          const fx = tip.x + f.ox * U * tip.persp + Math.sin(simTime * 1.8 + f.phase) * 1.6;
+          const fy = tip.y + f.oy * U * tip.persp + Math.cos(simTime * 1.5 + f.phase) * 1.3;
+          const r = f.r * U * tip.persp * 2.1;
+          ctx.drawImage(sprites.babysBreath, fx - r, fy - r, r * 2, r * 2);
+        }
+      }
+
+      function drawFernSprig(fr) {
+        const gSway = getGlobalSway();
+        const base = projectPoint(fr.lx * 0.14, -4, fr.lz * 0.14, bouquetRot.yaw, 0, 0);
+        const roughTip = projectPoint(fr.lx, fr.ly, fr.lz, bouquetRot.yaw, gSway * 0.6, 0);
+        const localGust = getGustAtX(roughTip.x);
+        const flutter = Math.sin(simTime * 1.25 + fr.phase) * 8 + localGust * 26;
+
+        const tip = projectPoint(
+          fr.lx,
+          fr.ly,
+          fr.lz,
+          bouquetRot.yaw,
+          gSway * 0.72 + flutter + fr.leanX,
+          Math.abs(localGust) * 6 + fr.leanY
+        );
+
+        const ctrlX = lerp(base.x, tip.x, 0.46) - (tip.x - base.x) * 0.12;
+        const ctrlY = lerp(base.y, tip.y, 0.46);
+
+        ctx.strokeStyle = hexAlpha(CONFIG.wrap.fernDark, 0.72);
+        ctx.lineWidth = Math.max(0.9, 1.3 * U * tip.persp);
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, tip.x, tip.y);
+        ctx.stroke();
+
+        for (let i = 0; i < fr.pairs; i++) {
+          const t = 0.36 + (i / (fr.pairs - 1)) * 0.62;
+          const omt = 1 - t;
+          const px = omt * omt * base.x + 2 * omt * t * ctrlX + t * t * tip.x;
+          const py = omt * omt * base.y + 2 * omt * t * ctrlY + t * t * tip.y;
+          const tx = 2 * omt * (ctrlX - base.x) + 2 * t * (tip.x - ctrlX);
+          const ty = 2 * omt * (ctrlY - base.y) + 2 * t * (tip.y - ctrlY);
+          const tLen = Math.hypot(tx, ty) || 1;
+          const nx = -ty / tLen;
+          const ny = tx / tLen;
+          const pinnaLen = lerp(16, 4.5, (t - 0.36) / 0.62) * U * tip.persp;
+          const pinnaW = pinnaLen * 0.28;
+
+          ctx.fillStyle = mixHex(CONFIG.wrap.fernDark, CONFIG.wrap.fernLight, (t - 0.3) * 1.15);
+          for (const side of [-1, 1]) {
+            const ex = px + (nx * side * 0.86 + (tx / tLen) * 0.42) * pinnaLen;
+            const ey = py + (ny * side * 0.86 + (ty / tLen) * 0.42) * pinnaLen;
+            const mx = (px + ex) * 0.5;
+            const my = (py + ey) * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.quadraticCurveTo(mx - (ty / tLen) * pinnaW * side, my + (tx / tLen) * pinnaW * side, ex, ey);
+            ctx.quadraticCurveTo(mx + (ty / tLen) * pinnaW * side, my - (tx / tLen) * pinnaW * side, px, py);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      /* ======================================================================
+       * RENDERING — 3D LILIES (NO ctx.clip() FOR FAST MOBILE SAFARI 60FPS)
+       * ====================================================================== */
+      function drawLilyStem(lily) {
+        const base = projectPoint(lily.lx * 0.14, -4, lily.lz * 0.14, bouquetRot.yaw, 0, 0);
+        const hx = lily.screenX;
+        const hy = lily.screenY;
+        const ctrlX = lerp(base.x, hx, 0.45) + (hx - base.x) * 0.08;
+        const ctrlY = lerp(base.y, hy, 0.54);
+
+        ctx.lineCap = "round";
+        const sg = ctx.createLinearGradient(base.x, base.y, hx, hy);
+        sg.addColorStop(0, CONFIG.lily.stemDark);
+        sg.addColorStop(0.55, CONFIG.lily.stemMid);
+        sg.addColorStop(1, CONFIG.lily.stemLight);
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = Math.max(3, 6.2 * lily.scale * U * lily.screenPersp);
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, hx, hy);
+        ctx.stroke();
+      }
+
+      function drawLilyPetal3D(lily, petal, basisU, basisV, normal, openRaw) {
+        const o = Math.max(-0.08, openRaw);
+        const len = 50 * lily.scale * petal.lengthMul * U * lily.screenPersp;
+        const maxW = 24 * lily.scale * petal.widthMul * U * lily.screenPersp;
+
+        const angle = petal.baseAngle + lily.rotAngle;
+        const ca = Math.cos(angle);
+        const sa = Math.sin(angle);
+
+        const R = {
+          x: basisU.x * ca + basisV.x * sa,
+          y: basisU.y * ca + basisV.y * sa,
+          z: basisU.z * ca + basisV.z * sa
+        };
+        const T = {
+          x: -basisU.x * sa + basisV.x * ca,
+          y: -basisU.y * sa + basisV.y * ca,
+          z: -basisU.z * sa + basisV.z * ca
+        };
+
+        const midPitch   = lerp(0.24, petal.ring === 1 ? 0.58 : 0.68, o);
+        const bellyPitch = lerp(0.16, petal.ring === 1 ? 0.96 : 1.08, o);
+        const tipPitch   = lerp(-0.04, petal.ring === 1 ? 1.44 : 1.56, o);
+
+        const ptAt = (frac, pitch, widthOffset = 0) => {
+          const d = len * frac;
+          const cp = Math.cos(pitch);
+          const sp = Math.sin(pitch);
+          return {
+            x: lily.screenX + (normal.x * cp + R.x * sp) * d + T.x * widthOffset,
+            y: lily.screenY + (normal.y * cp + R.y * sp) * d + T.y * widthOffset
+          };
+        };
+
+        const p0 = ptAt(0, midPitch);
+        const p1 = ptAt(0.42, midPitch);
+        const p2 = ptAt(0.74, bellyPitch);
+        const p3 = ptAt(1.0, tipPitch);
+
+        const wScale = lerp(0.68, 1.06, clamp(o, 0, 1.05));
+        const c1L = ptAt(0.36, midPitch, -maxW * 0.92 * wScale);
+        const c1R = ptAt(0.36, midPitch,  maxW * 0.92 * wScale);
+        const c2L = ptAt(0.74, bellyPitch, -maxW * 0.64 * wScale);
+        const c2R = ptAt(0.74, bellyPitch,  maxW * 0.64 * wScale);
+
+        const isInner = petal.ring === 1;
+        const grad = ctx.createLinearGradient(p0.x, p0.y, p3.x, p3.y);
+        grad.addColorStop(0, isInner ? CONFIG.lily.petalBase : CONFIG.lily.petalShade);
+        grad.addColorStop(0.46, isInner ? CONFIG.lily.petalLight : CONFIG.lily.petalMid);
+        grad.addColorStop(0.84, CONFIG.lily.petalLight);
+        grad.addColorStop(1, CONFIG.lily.petalTip);
+
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.bezierCurveTo(c1L.x, c1L.y, c2L.x, c2L.y, p3.x, p3.y);
+        ctx.bezierCurveTo(c2R.x, c2R.y, c1R.x, c1R.y, p0.x, p0.y);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Soft white-green rim highlight around petal silhouette
+        ctx.strokeStyle = hexAlpha(CONFIG.lily.petalTip, isInner ? 0.56 : 0.42);
+        ctx.lineWidth = Math.max(0.7, 1.05 * U * lily.screenPersp);
+        ctx.stroke();
+
+        // Central midrib vein (fits naturally inside petal without expensive clipping)
+        ctx.strokeStyle = hexAlpha(CONFIG.lily.vein, 0.55);
+        ctx.lineWidth = Math.max(0.8, 1.2 * U * lily.screenPersp);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+        ctx.stroke();
+
+        // Delicate arching lateral veins bounded well inside the Bezier silhouette
+        const vb = ptAt(0.14, midPitch, 0);
+        ctx.strokeStyle = hexAlpha(CONFIG.lily.veinDark, 0.24);
+        ctx.lineWidth = Math.max(0.55, 0.78 * U * lily.screenPersp);
+        ctx.beginPath();
+        for (const side of [-1, 1]) {
+          // Inner vein pair
+          const vm1 = ptAt(0.46, midPitch, side * maxW * 0.22 * wScale);
+          const vt1 = ptAt(0.78, bellyPitch, side * maxW * 0.14 * wScale);
+          ctx.moveTo(vb.x, vb.y);
+          ctx.quadraticCurveTo(vm1.x, vm1.y, vt1.x, vt1.y);
+          // Outer vein pair
+          const vm2 = ptAt(0.46, midPitch, side * maxW * 0.42 * wScale);
+          const vt2 = ptAt(0.72, bellyPitch, side * maxW * 0.22 * wScale);
+          ctx.moveTo(vb.x, vb.y);
+          ctx.quadraticCurveTo(vm2.x, vm2.y, vt2.x, vt2.y);
+        }
+        ctx.stroke();
+      }
+
+      function drawLilyStamens3D(lily, basisU, basisV, normal, avgOpen) {
+        if (avgOpen <= 0.14) return;
+        const vis = clamp((avgOpen - 0.14) / 0.52, 0, 1);
+        const len = 34 * lily.scale * U * lily.screenPersp * vis;
+
+        // Cached throat glow sprite
+        const hr = 19 * lily.scale * U * lily.screenPersp * vis;
+        ctx.globalAlpha = 0.65 * vis;
+        ctx.drawImage(sprites.throatGlow, lily.screenX - hr, lily.screenY - hr, hr * 2, hr * 2);
+        ctx.globalAlpha = 1;
+
+        const count = 6;
+        for (let i = 0; i < count; i++) {
+          const a = lily.rotAngle + (i / count) * TAU + 0.25;
+          const R = {
+            x: basisU.x * Math.cos(a) + basisV.x * Math.sin(a),
+            y: basisU.y * Math.cos(a) + basisV.y * Math.sin(a)
+          };
+          const pitch = 0.34 + 0.18 * vis;
+          const cp = Math.cos(pitch);
+          const sp = Math.sin(pitch);
+
+          const mx = lily.screenX + (normal.x * 0.92 + R.x * 0.18) * (len * 0.52);
+          const my = lily.screenY + (normal.y * 0.92 + R.y * 0.18) * (len * 0.52);
+          const tx = lily.screenX + (normal.x * cp + R.x * sp) * len;
+          const ty = lily.screenY + (normal.y * cp + R.y * sp) * len;
+
+          ctx.strokeStyle = hexAlpha(CONFIG.lily.filament, 0.88 * vis);
+          ctx.lineWidth = Math.max(0.8, 1.3 * U * lily.screenPersp);
+          ctx.beginPath();
+          ctx.moveTo(lily.screenX, lily.screenY);
+          ctx.quadraticCurveTo(mx, my, tx, ty);
+          ctx.stroke();
+
+          const tipAngle = Math.atan2(ty - my, tx - mx) + Math.PI * 0.5;
+          const ar = 3.2 * lily.scale * U * lily.screenPersp * vis;
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(tipAngle);
+          ctx.fillStyle = CONFIG.lily.pollen;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, ar * 1.45, ar * 0.72, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = hexAlpha(CONFIG.lily.pollenShade, 0.55);
+          ctx.beginPath();
+          ctx.ellipse(0, ar * 0.15, ar * 0.9, ar * 0.32, 0, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawLilyHead(lily) {
+        const yawedN = rotateYVec(lily.dir, bouquetRot.yaw);
+        const normal = normalizeVec({
+          x: yawedN.x + (lily.leanX * 0.008),
+          y: yawedN.y + (lily.leanY * 0.004),
+          z: yawedN.z
+        });
+
+        const ref = Math.abs(normal.y) < 0.92 ? { x: 0, y: -1, z: 0 } : { x: 0, y: 0, z: 1 };
+        const basisU = normalizeVec(crossVec(ref, normal));
+        const basisV = normalizeVec(crossVec(normal, basisU));
+
+        const avgOpen = lily.petals.reduce((s, p) => s + clamp(p.openVal, 0, 1), 0) / lily.petals.length;
+
+        // Cached gentle mint glow halo (+ bloom pulse)
+        const glowR = lily.screenR * (1.2 + lily.glowPulse * 0.85);
+        ctx.globalAlpha = clamp(0.16 + avgOpen * 0.10 + lily.glowPulse * 0.45, 0, 0.85);
+        ctx.drawImage(sprites.lilyAura, lily.screenX - glowR, lily.screenY - glowR, glowR * 2, glowR * 2);
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = CONFIG.lily.stemDark;
+        ctx.beginPath();
+        ctx.ellipse(
+          lily.screenX - normal.x * 4 * U,
+          lily.screenY - normal.y * 4 * U,
+          6.5 * lily.scale * U * lily.screenPersp,
+          4.8 * lily.scale * U * lily.screenPersp,
+          0,
+          0,
+          TAU
+        );
+        ctx.fill();
+
+        const sorted = lily.petals.map((petal) => {
+          const openWithBreath = petal.openVal + lily.breath * Math.max(0.18, clamp(petal.openVal, 0, 1));
+          const angle = petal.baseAngle + lily.rotAngle;
+          const rz = (basisU.z * Math.cos(angle) + basisV.z * Math.sin(angle));
+          const pitch = lerp(0.16, petal.ring === 1 ? 0.96 : 1.08, clamp(openWithBreath, 0, 1.1));
+          const zScore = normal.z * Math.cos(pitch) + rz * Math.sin(pitch) + (petal.ring === 1 ? 0.04 : 0);
+          return { petal, openWithBreath, zScore };
+        }).sort((a, b) => a.zScore - b.zScore);
+
+        let stamensDrawn = false;
+        const midZThreshold = normal.z * 0.35;
+        for (const item of sorted) {
+          if (!stamensDrawn && item.zScore >= midZThreshold) {
+            drawLilyStamens3D(lily, basisU, basisV, normal, avgOpen);
+            stamensDrawn = true;
+          }
+          drawLilyPetal3D(lily, item.petal, basisU, basisV, normal, item.openWithBreath);
+        }
+        if (!stamensDrawn) {
+          drawLilyStamens3D(lily, basisU, basisV, normal, avgOpen);
+        }
+      }
+
+      /* ======================================================================
+       * RENDERING — SPRITE-ACCELERATED DUST, FIREFLIES, PETALS, BUTTERFLY
+       * ====================================================================== */
+      function drawDustMotes() {
+        for (const d of dustMotes) {
+          const rayProj = d.x - d.y * 0.56;
+          const inBeam = rayProj > -W * 0.04 && rayProj < W * 0.32 ? 1.0 : 0.38;
+          const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(simTime * d.twinkle + d.phase));
+          const r = d.size * (inBeam > 0.5 ? 2.8 : 1.9);
+          ctx.globalAlpha = clamp(tw * inBeam * 0.72, 0, 1);
+          ctx.drawImage(sprites.dust, d.x - r, d.y - r, r * 2, r * 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawFireflies() {
+        for (const f of fireflies) {
+          const tw = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(simTime * f.twinkle + f.phase));
+          const r = f.size * 5.0;
+          ctx.globalAlpha = clamp(tw * 0.86, 0, 1);
+          ctx.drawImage(
+            f.warm ? sprites.fireflyWarm : sprites.fireflyMint,
+            f.x - r, f.y - r, r * 2, r * 2
+          );
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawFallingItems() {
+        for (const it of fallingItems) {
+          if (it.delay > 0) continue;
+          const alpha = it.landed ? clamp(it.fadeTimer / 3.2, 0, 0.85) : 0.88;
+          const tumble = it.landed ? 0.35 : (0.3 + 0.7 * Math.abs(Math.cos(it.tumblePhase)));
+          ctx.save();
+          ctx.translate(it.x, it.y);
+          ctx.rotate(it.rot);
+          ctx.scale(it.scale, it.scale * tumble);
+          ctx.fillStyle = hexAlpha(it.tint, alpha);
+          ctx.beginPath();
+          if (it.isLeaf) {
+            ctx.moveTo(0, -12);
+            ctx.quadraticCurveTo(5.5, -2, 0, 12);
+            ctx.quadraticCurveTo(-5.5, -2, 0, -12);
+          } else {
+            ctx.moveTo(0, -10);
+            ctx.bezierCurveTo(7, -5, 7, 5, 0, 10);
+            ctx.bezierCurveTo(-7, 5, -7, -5, 0, -10);
+          }
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawButterfly() {
+        if (butterfly.state === "waiting") return;
+        const flap = clamp(Math.abs(butterfly.wingOpen) * 0.86 + 0.14, 0.14, 1);
+        const s = butterfly.scale;
+
+        ctx.save();
+        ctx.translate(butterfly.x, butterfly.y);
+        ctx.rotate(butterfly.angle + Math.PI * 0.5);
+        ctx.scale(s, s);
+
+        ctx.globalAlpha = 0.36;
+        ctx.drawImage(sprites.butterflyAura, -22, -22, 44, 44);
+        ctx.globalAlpha = 1;
+
+        const wingBase = butterfly.hueShift < 0.5 ? "#fdebd7" : "#eee3fa";
+        const wingEdge = butterfly.hueShift < 0.5 ? "#dff7d2" : "#fae0d4";
+
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side * flap, 1);
+
+          const wg = ctx.createLinearGradient(0, -2, 18, -11);
+          wg.addColorStop(0, hexAlpha("#fffef4", 0.94));
+          wg.addColorStop(0.55, hexAlpha(wingBase, 0.90));
+          wg.addColorStop(1, hexAlpha(wingEdge, 0.74));
+          ctx.fillStyle = wg;
+
+          ctx.beginPath();
+          ctx.moveTo(0, -2);
+          ctx.bezierCurveTo(9, -15, 23, -13, 18, -1);
+          ctx.bezierCurveTo(15, 4, 6, 4, 0, 1);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(0, 1);
+          ctx.bezierCurveTo(12, 2, 14, 13, 6, 13);
+          ctx.bezierCurveTo(2, 13, 1, 8, 0, 4);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(176, 194, 168, 0.42)";
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = "#5f6e62";
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 1.4, 6.2, 0, 0, TAU);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(95, 110, 98, 0.65)";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(-0.5, -5);
+        ctx.quadraticCurveTo(-3, -10, -4.5, -11);
+        ctx.moveTo(0.5, -5);
+        ctx.quadraticCurveTo(3, -10, 4.5, -11);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawSparkles() {
+        for (const pt of particles) {
+          const t = pt.life / pt.maxLife;
+          const r = pt.size * (1 - t * 0.35) * 3.4;
+          ctx.globalAlpha = clamp(Math.sin(t * Math.PI) * 0.96, 0, 1);
+          ctx.drawImage(
+            pt.isPollen ? sprites.sparklePollen : sprites.sparkleMint,
+            pt.x - r, pt.y - r, r * 2, r * 2
+          );
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* ======================================================================
+       * MASTER 3D DEPTH-SORTED FRAME RENDER
+       * ====================================================================== */
+      function renderFrame() {
+        drawRoomBackground();
+        drawDustMotes();
+
+        const { backPanels, frontPanels, backTissue, frontTissue } = buildPaperRenderItems();
+        backPanels.sort((a, b) => a.z - b.z);
+        backTissue.sort((a, b) => a.z - b.z);
+        frontTissue.sort((a, b) => a.z - b.z);
+        frontPanels.sort((a, b) => a.z - b.z);
+
+        for (const p of backPanels) drawPaperQuad(p);
+        for (const t of backTissue) drawPaperQuad(t, true);
+
+        drawLowerStems();
+
+        const gSway = getGlobalSway();
+        const midQueue = [];
+        for (const l of lilies) {
+          midQueue.push({ z: l.screenZ - 8, draw: () => drawLilyStem(l) });
+        }
+        for (const leaf of leaves) {
+          const z = projectPoint(leaf.lx, leaf.ly, leaf.lz, bouquetRot.yaw, gSway * 0.5, 0).z;
+          midQueue.push({ z, draw: () => drawSingleLeaf(leaf) });
+        }
+        for (const bb of babysBreath) {
+          const z = projectPoint(bb.lx, bb.ly, bb.lz, bouquetRot.yaw, gSway * 0.5, 0).z;
+          midQueue.push({ z, draw: () => drawBabysBreath(bb) });
+        }
+        for (const fr of ferns) {
+          const z = projectPoint(fr.lx, fr.ly, fr.lz, bouquetRot.yaw, gSway * 0.5, 0).z;
+          midQueue.push({ z, draw: () => drawFernSprig(fr) });
+        }
+        for (const l of lilies) {
+          if (l.screenZ <= 24) {
+            midQueue.push({ z: l.screenZ, draw: () => drawLilyHead(l) });
+          }
+        }
+        midQueue.sort((a, b) => a.z - b.z);
+        for (const item of midQueue) item.draw();
+
+        for (const t of frontTissue) drawPaperQuad(t, true);
+        for (const p of frontPanels) drawPaperQuad(p);
+        drawFrontOverlapFold();
+
+        const frontLilies = lilies.filter((l) => l.screenZ > 24).sort((a, b) => a.screenZ - b.screenZ);
+        for (const l of frontLilies) drawLilyHead(l);
+
+        drawRibbonAndBow();
+        drawFallingItems();
+        drawFireflies();
+        drawButterfly();
+        drawSparkles();
+      }
+
+      /* ======================================================================
+       * TOUCH & POINTER INTERACTIONS (multi-touch safe, thumb-friendly slop)
+       * ====================================================================== */
+      function hitTestLily(x, y) {
+        const sorted = [...lilies].sort((a, b) => b.screenZ - a.screenZ);
+        for (const lily of sorted) {
+          // Generous minimum 40px radius for effortless finger taps on mobile
+          const hitR = Math.max(lily.screenR * 1.18, 40);
+          const dx = x - lily.screenX;
+          const dy = y - lily.screenY;
+          if (dx * dx + dy * dy <= hitR * hitR) return lily;
+        }
+        return null;
+      }
+
+      function toggleLilyBloom(lily) {
+        const cur = lily.petals.reduce((acc, p) => acc + p.openVal, 0) / lily.petals.length;
+        const willOpen = !lily.isFullyOpen;
+        lily.isFullyOpen = willOpen;
+        lily.animFrom = cur;
+        lily.animTo = willOpen ? 1.0 : 0.0;
+        lily.animT = 0;
+        lily.animActive = true;
+        lily.glowPulse = willOpen ? 1.0 : 0.42;
+        lily.dipVY += willOpen ? -24 : 20;
+
+        spawnSparkles(lily.screenX, lily.screenY - lily.screenR * 0.1, willOpen ? 15 : 6, willOpen);
+        audio.playBloomChime(willOpen);
+
+        if (!hasInteracted) {
+          hasInteracted = true;
+          hintEl.classList.remove("visible");
+        }
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        // Recover audio context on any tap if mobile OS interrupted it
+        audio.resumeIfNeeded();
+
+        // Ignore extra simultaneous fingers so dragging never jumps
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+
+        bouquetRot.dragging = true;
+        bouquetRot.moved = false;
+        bouquetRot.startX = e.clientX;
+        bouquetRot.startY = e.clientY;
+        bouquetRot.lastX = e.clientX;
+        bouquetRot.lastTime = performance.now();
+        bouquetRot.vel = 0;
+
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+
+        if (bouquetRot.dragging && e.pointerId === activePointerId) {
+          const totalDist = Math.hypot(e.clientX - bouquetRot.startX, e.clientY - bouquetRot.startY);
+          // 14px tap slop avoids accidental spinning when tapping buds on phones
+          if (totalDist > 14) {
+            bouquetRot.moved = true;
+            canvas.classList.add("dragging");
+            if (!hasInteracted) {
+              hasInteracted = true;
+              hintEl.classList.remove("visible");
+            }
+          }
+          if (bouquetRot.moved) {
+            const dx = e.clientX - bouquetRot.lastX;
+            const now = performance.now();
+            const dtSec = Math.max(0.008, (now - bouquetRot.lastTime) / 1000);
+            const deltaYaw = dx * 0.0095;
+            bouquetRot.yaw += deltaYaw;
+            bouquetRot.vel = clamp(deltaYaw / dtSec, -4.5, 4.5);
+            bouquetRot.lastX = e.clientX;
+            bouquetRot.lastTime = now;
+          }
+        } else if (e.pointerType === "mouse") {
+          canvas.style.cursor = hitTestLily(e.clientX, e.clientY) ? "pointer" : "grab";
+        }
+      }, { passive: true });
+
+      function endPointer(e, canceled = false) {
+        if (activePointerId !== e.pointerId) return;
+        const wasTap = !canceled && !bouquetRot.moved;
+
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+
+        activePointerId = null;
+        bouquetRot.dragging = false;
+        canvas.classList.remove("dragging");
+
+        if (wasTap) {
+          const hit = hitTestLily(e.clientX, e.clientY);
+          if (hit) toggleLilyBloom(hit);
+        }
+        if (e.pointerType !== "mouse") {
+          pointer.active = false;
+        }
+      }
+
+      window.addEventListener("pointerup", (e) => endPointer(e, false));
+      window.addEventListener("pointercancel", (e) => endPointer(e, true));
+      canvas.addEventListener("lostpointercapture", (e) => endPointer(e, true));
+      canvas.addEventListener("pointerleave", () => {
+        if (!bouquetRot.dragging) pointer.active = false;
+      });
+
+      function startExperience() {
+        audio.start();
+        introOverlay.classList.add("hidden");
+        controls.classList.add("visible");
+        if (!hasInteracted) {
+          hintEl.classList.add("visible");
+          window.setTimeout(() => hintEl.classList.remove("visible"), 7600);
+        }
+      }
+
+      startBtn.addEventListener("click", startExperience);
+
+      function syncMuteIcon(isMuted) {
+        iconOn.style.display = isMuted ? "none" : "block";
+        iconOff.style.display = isMuted ? "block" : "none";
+        muteBtn.setAttribute("aria-label", isMuted ? "Unmute audio" : "Mute audio");
+      }
+
+      muteBtn.addEventListener("click", () => {
+        audio.resumeIfNeeded();
+        syncMuteIcon(audio.toggleMute());
+      });
+
+      const handleVolumeChange = (e) => {
+        audio.resumeIfNeeded();
+        const v = parseFloat(e.target.value);
+        audio.setVolume(v);
+        syncMuteIcon(v === 0 || audio.muted);
+      };
+      volumeSlider.addEventListener("input", handleVolumeChange);
+      volumeSlider.addEventListener("change", handleVolumeChange);
+
+      window.addEventListener("resize", scheduleResize);
+      window.addEventListener("orientationchange", scheduleResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", scheduleResize);
+      }
+
+      function pauseScene() {
+        isHidden = true;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        activePointerId = null;
+        bouquetRot.dragging = false;
+        canvas.classList.remove("dragging");
+        audio.pauseForHiddenTab();
+      }
+
+      function resumeScene() {
+        isHidden = false;
+        audio.resumeFromHiddenTab();
+        lastFrameTs = 0;
+        if (rafId === null) rafId = requestAnimationFrame(loop);
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) pauseScene();
+        else resumeScene();
+      });
+      window.addEventListener("pagehide", pauseScene);
+      window.addEventListener("pageshow", () => {
+        if (!document.hidden) resumeScene();
+      });
+
+      /* ======================================================================
+       * MAIN 60FPS ANIMATION LOOP
+       * ====================================================================== */
+      function loop(ts) {
+        if (isHidden) {
+          rafId = null;
+          return;
+        }
+        if (lastFrameTs === 0) lastFrameTs = ts;
+        const dt = clamp((ts - lastFrameTs) / 1000, 0.001, 0.05);
+        lastFrameTs = ts;
+
+        const mScale = prefersReducedMotion ? CONFIG.speeds.reducedMotionScale : 1;
+        realTime += dt;
+        simTime += dt * mScale;
+        beatPos = audio.getBeatPosition(realTime);
+
+        updateWind(dt * mScale);
+        updateBouquetRotation(dt);
+        updateEntities(dt, mScale);
+        updateButterfly(dt, mScale);
+        updateAmbient(dt, mScale);
+        renderFrame();
+
+        rafId = requestAnimationFrame(loop);
+      }
+
+      updateMetrics(true);
+      buildLilies();
+      buildFoliage();
+      buildAmbient();
+      updateEntities(0.016, 1);
+      renderFrame();
+      rafId = requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
