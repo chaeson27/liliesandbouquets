@@ -4,38 +4,45 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#e6cfbf" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>lily bouquet</title>
   <style>
     :root {
-      --glass-bg: rgba(74, 58, 60, 0.28);
-      --glass-border: rgba(255, 246, 232, 0.42);
+      --glass-bg: rgba(74, 58, 60, 0.34);
+      --glass-border: rgba(255, 246, 232, 0.44);
       --accent-mint: #d8f5c2;
       --accent-cream: #fff6e9;
-      --text-warm: #4c3b3c;
     }
 
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       background: #e9d2c4;
       font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
       -webkit-font-smoothing: antialiased;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     #scene {
       display: block;
-      width: 100vw;
-      height: 100dvh;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       touch-action: none;
       cursor: grab;
     }
@@ -58,7 +65,7 @@
       z-index: 2;
     }
 
-    /* Tap-to-begin overlay to unlock Web Audio API smoothly */
+    /* Tap-to-begin overlay to unlock Web Audio API cleanly on mobile */
     #intro-overlay {
       position: fixed;
       inset: 0;
@@ -70,14 +77,16 @@
       gap: 16px;
       background: radial-gradient(
         circle at 50% 44%,
-        rgba(255, 244, 232, 0.28),
-        rgba(104, 82, 86, 0.44)
+        rgba(255, 244, 232, 0.32),
+        rgba(104, 82, 86, 0.48)
       );
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(5px);
+      backdrop-filter: blur(5px);
       text-align: center;
       padding: 24px;
-      transition: opacity 0.9s ease, visibility 0.9s ease;
+      padding-top: max(24px, env(safe-area-inset-top));
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      transition: opacity 0.85s ease, visibility 0.85s ease;
     }
 
     #intro-overlay.hidden {
@@ -87,64 +96,65 @@
     }
 
     .intro-title {
-      font-size: clamp(2.1rem, 5.6vw, 3.6rem);
+      font-size: clamp(2.1rem, 7vw, 3.6rem);
       font-weight: 400;
       letter-spacing: 0.14em;
       color: #fffaf2;
-      text-shadow: 0 2px 26px rgba(154, 217, 138, 0.42), 0 1px 10px rgba(72, 52, 54, 0.28);
+      text-shadow: 0 2px 24px rgba(154, 217, 138, 0.42), 0 1px 10px rgba(72, 52, 54, 0.28);
     }
 
     .intro-sub {
       font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-      font-size: clamp(0.78rem, 2vw, 0.92rem);
+      font-size: clamp(0.78rem, 2.5vw, 0.92rem);
       letter-spacing: 0.18em;
       text-transform: lowercase;
-      color: rgba(255, 249, 240, 0.88);
+      color: rgba(255, 249, 240, 0.9);
       text-shadow: 0 1px 8px rgba(72, 52, 54, 0.24);
     }
 
     #start-btn {
-      margin-top: 10px;
-      padding: 13px 36px;
+      margin-top: 12px;
+      min-height: 48px;
+      min-width: 180px;
+      padding: 14px 40px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 248, 236, 0.72);
-      background: rgba(216, 245, 194, 0.26);
+      border: 1px solid rgba(255, 248, 236, 0.78);
+      background: rgba(216, 245, 194, 0.28);
       color: #fffdf8;
       font-family: inherit;
-      font-size: 1.05rem;
+      font-size: 1.06rem;
       letter-spacing: 0.12em;
       cursor: pointer;
-      box-shadow: 0 6px 28px rgba(90, 68, 66, 0.18), 0 0 24px rgba(216, 245, 194, 0.28);
-      transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+      touch-action: manipulation;
+      box-shadow: 0 6px 26px rgba(90, 68, 66, 0.2), 0 0 22px rgba(216, 245, 194, 0.28);
+      transition: transform 0.2s ease, background 0.2s ease;
     }
 
     #start-btn:hover, #start-btn:focus-visible {
       outline: none;
-      background: rgba(216, 245, 194, 0.40);
-      transform: translateY(-1px) scale(1.03);
-      box-shadow: 0 8px 32px rgba(90, 68, 66, 0.22), 0 0 32px rgba(216, 245, 194, 0.42);
+      background: rgba(216, 245, 194, 0.42);
     }
 
     #start-btn:active {
-      transform: scale(0.98);
+      transform: scale(0.96);
     }
 
-    /* Corner audio controls */
+    /* Corner audio controls sized comfortably for touch screens */
     #controls {
       position: fixed;
-      right: max(16px, env(safe-area-inset-right));
-      bottom: max(16px, env(safe-area-inset-bottom));
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
       z-index: 6;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 14px;
+      gap: 8px;
+      padding: 4px 14px 4px 4px;
       border-radius: 999px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 6px 22px rgba(68, 50, 52, 0.16);
+      -webkit-backdrop-filter: blur(5px);
+      backdrop-filter: blur(5px);
+      box-shadow: 0 6px 20px rgba(68, 50, 52, 0.18);
       opacity: 0;
       transform: translateY(8px);
       pointer-events: none;
@@ -160,29 +170,33 @@
     #mute-btn {
       display: grid;
       place-items: center;
-      width: 28px;
-      height: 28px;
+      width: 42px;
+      height: 42px;
       border: none;
       border-radius: 50%;
       background: transparent;
       color: var(--accent-cream);
       cursor: pointer;
+      touch-action: manipulation;
       padding: 0;
-      transition: background 0.2s ease, transform 0.2s ease;
+      transition: background 0.2s ease, transform 0.15s ease;
     }
 
     #mute-btn:hover, #mute-btn:focus-visible {
       outline: none;
-      background: rgba(255, 246, 233, 0.2);
-      transform: scale(1.08);
+      background: rgba(255, 246, 233, 0.18);
+    }
+
+    #mute-btn:active {
+      transform: scale(0.92);
     }
 
     #mute-btn svg {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       fill: none;
       stroke: currentColor;
-      stroke-width: 1.8;
+      stroke-width: 1.85;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -190,49 +204,58 @@
     #volume-slider {
       -webkit-appearance: none;
       appearance: none;
-      width: 82px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255, 246, 233, 0.36);
+      width: 92px;
+      height: 32px;
+      background: transparent;
       outline: none;
       cursor: pointer;
+      touch-action: none;
+    }
+
+    #volume-slider::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 246, 233, 0.4);
     }
 
     #volume-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 13px;
-      height: 13px;
+      width: 20px;
+      height: 20px;
+      margin-top: -8px;
       border-radius: 50%;
       background: var(--accent-mint);
-      box-shadow: 0 0 8px rgba(216, 245, 194, 0.65);
-      transition: transform 0.18s ease;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 1px 8px rgba(68, 50, 52, 0.25);
     }
 
-    #volume-slider::-webkit-slider-thumb:hover {
-      transform: scale(1.18);
+    #volume-slider::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 246, 233, 0.4);
     }
 
     #volume-slider::-moz-range-thumb {
-      width: 13px;
-      height: 13px;
-      border: none;
+      width: 20px;
+      height: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.72);
       border-radius: 50%;
       background: var(--accent-mint);
-      box-shadow: 0 0 8px rgba(216, 245, 194, 0.65);
+      box-shadow: 0 1px 8px rgba(68, 50, 52, 0.25);
     }
 
-    /* Gentle subtle interaction hint fading out smoothly */
+    /* Gentle interaction hint positioned clear of touch controls */
     #hint {
       position: fixed;
       left: max(18px, env(safe-area-inset-left));
-      bottom: max(22px, env(safe-area-inset-bottom));
+      bottom: max(26px, env(safe-area-inset-bottom));
       z-index: 5;
       font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       letter-spacing: 0.1em;
-      color: rgba(255, 248, 238, 0.80);
-      text-shadow: 0 1px 8px rgba(68, 50, 52, 0.36);
+      color: rgba(255, 248, 238, 0.86);
+      text-shadow: 0 1px 8px rgba(68, 50, 52, 0.4);
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.8s ease;
@@ -242,13 +265,25 @@
       opacity: 1;
     }
 
-    @media (max-width: 520px) {
-      #volume-slider {
-        width: 64px;
-      }
+    @media (max-width: 560px) {
       #hint {
-        font-size: 0.66rem;
-        max-width: 54vw;
+        left: 0;
+        right: 0;
+        text-align: center;
+        bottom: max(76px, calc(env(safe-area-inset-bottom) + 70px));
+        font-size: 0.72rem;
+      }
+      #volume-slider {
+        width: 82px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .intro-title {
+        font-size: clamp(1.7rem, 5.5vw, 2.5rem);
+      }
+      #intro-overlay {
+        gap: 10px;
       }
     }
   </style>
@@ -258,8 +293,8 @@
   <div class="vignette" aria-hidden="true"></div>
 
   <div id="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-heading">
-    <h1 class="intro-title" id="intro-heading">lilies for my love</h1>
-    <p class="intro-sub">as pretty as you </p>
+    <h1 class="intro-title" id="intro-heading">lilies</h1>
+    <p class="intro-sub">as pretty as you</p>
     <button id="start-btn" type="button">Tap here</button>
   </div>
 
@@ -325,15 +360,15 @@
 
         // Bouquet wrapping paper, inner tissue, ribbon & filler greenery
         wrap: {
-          kraftLight: "#edd6ba",       // sunlit warm craft paper
-          kraftMid: "#dfb993",         // neutral craft paper
-          kraftDark: "#c19670",        // shaded outer fold
-          kraftInner: "#cfa982",       // inside of cone wrap
-          tissueLight: "#fffaf3",      // soft cream inner tissue
+          kraftLight: "#edd6ba",
+          kraftMid: "#dfb993",
+          kraftDark: "#c19670",
+          kraftInner: "#cfa982",
+          tissueLight: "#fffaf3",
           tissueShade: "#ecddd1",
-          ribbonLight: "#fbe9e4",      // pastel blush-cream silk highlight
-          ribbonMid: "#f0cdc5",        // soft blush ribbon
-          ribbonDark: "#cfa096",       // crease shadow
+          ribbonLight: "#fbe9e4",
+          ribbonMid: "#f0cdc5",
+          ribbonDark: "#cfa096",
           babysBreath: "#fffaf2",
           babysBreathStem: "#8eb882",
           fernLight: "#c3e8ae",
@@ -349,34 +384,33 @@
           swayAmp: 7.5,                // overall slow breeze sway
           gustMinDelay: 12,            // seconds between wind gusts
           gustMaxDelay: 22,
-          butterflyFirstMin: 3.4,      // first visit arrives soon
+          butterflyFirstMin: 3.4,
           butterflyFirstMax: 5.4,
-          butterflyReturnMin: 15,      // returns every 15-25s afterwards
+          butterflyReturnMin: 15,
           butterflyReturnMax: 25,
           reducedMotionScale: 0.28     // slowdown factor for prefers-reduced-motion
         },
 
-        // Ambient details counts
+        // Ambient details counts (balanced for smooth 60fps on phones)
         ambient: {
-          dustMotes: 44,
-          fireflies: 18,
+          dustMotes: 36,
+          fireflies: 16,
           fallingItems: 4,
-          maxParticles: 110
+          maxParticles: 90
         },
 
         // Web Audio lo-fi engine
         audio: {
           defaultVolume: 0.62,
-          fadeInSec: 2.2,
-          fadeOutSec: 0.85,
-          masterScale: 0.42,
-          ambienceGain: 0.13,
-          reverbMix: 0.48
+          fadeInSec: 2.0,
+          fadeOutSec: 0.7,
+          masterScale: 0.44,
+          ambienceGain: 0.14,
+          reverbMix: 0.38
         },
 
         // 8 lilies fanned naturally in 3D space around ribbon waist (0, 0, 0)
         // state: 0 = closed bud, 0.52 = half-open, 1.0 = full bloom
-        // dir: facing normal vector [x, y, z] (y negative = upward)
         layout: [
           { x:    4, y: -210, z:  48, scale: 1.06, dir: [ 0.06, -0.44,  0.90], state: 1.0  },
           { x:  -62, y: -268, z: -26, scale: 0.94, dir: [-0.36, -0.66,  0.65], state: 1.0  },
@@ -461,7 +495,38 @@
       }
 
       /* ======================================================================
-       * COZY LO-FI WEB AUDIO ENGINE (70 BPM: Cmaj7, Am7, Fmaj7, G6)
+       * PRE-RENDERED GLOW SPRITES (avoids ~150 radial gradients/frame on mobile)
+       * ====================================================================== */
+      function createGlowSprite(innerColor, outerColor, size = 64, midStop = 0.35, midAlpha = 0.5) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const gctx = c.getContext("2d");
+        const half = size * 0.5;
+        const g = gctx.createRadialGradient(half, half, 0.5, half, half, half);
+        g.addColorStop(0, hexAlpha(innerColor, 1));
+        g.addColorStop(midStop, hexAlpha(outerColor, midAlpha));
+        g.addColorStop(1, hexAlpha(outerColor, 0));
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      const sprites = {
+        dust: createGlowSprite("#fffdf5", "#fff1cc", 32, 0.45, 0.4),
+        fireflyWarm: createGlowSprite("#ffffff", "#fae8a8", 48, 0.28, 0.55),
+        fireflyMint: createGlowSprite("#ffffff", "#e3fad2", 48, 0.28, 0.55),
+        babysBreath: createGlowSprite("#ffffff", CONFIG.wrap.babysBreath, 28, 0.48, 0.72),
+        butterflyAura: createGlowSprite("#fff6e2", "#fff6e2", 64, 0.35, 0.35),
+        lilyAura: createGlowSprite(CONFIG.lily.glow, CONFIG.lily.petalLight, 96, 0.48, 0.38),
+        throatGlow: createGlowSprite("#f9ffeb", CONFIG.lily.glow, 64, 0.52, 0.32),
+        sparkleMint: createGlowSprite("#ffffff", CONFIG.lily.glow, 36, 0.38, 0.56),
+        sparklePollen: createGlowSprite("#ffffff", CONFIG.lily.pollen, 36, 0.38, 0.56)
+      };
+
+      /* ======================================================================
+       * MOBILE-LIGHT LO-FI WEB AUDIO ENGINE (70 BPM: Cmaj7, Am7, Fmaj7, G6)
+       * Uses stereo feedback-delay reverb (far lighter than ConvolverNode on phones)
        * ====================================================================== */
       class CozyAudioEngine {
         constructor() {
@@ -484,93 +549,177 @@
           this.lastGustBoost = 0;
 
           this.progression = [
-            { bass: 65.41,  chord: [261.63, 329.63, 392.00, 493.88], melody: [587.33, 659.25, 783.99, 523.25] }, // Cmaj7
-            { bass: 110.00, chord: [220.00, 261.63, 329.63, 392.00], melody: [493.88, 523.25, 659.25, 392.00] }, // Am7
-            { bass: 87.31,  chord: [174.61, 220.00, 261.63, 329.63], melody: [523.25, 587.33, 659.25, 440.00] }, // Fmaj7
-            { bass: 98.00,  chord: [196.00, 246.94, 293.66, 329.63], melody: [587.33, 493.88, 659.25, 440.00] }  // G6
+            { bass: 65.41,  chord: [261.63, 329.63, 392.00, 493.88], melody: [587.33, 659.25, 783.99, 523.25] },
+            { bass: 110.00, chord: [220.00, 261.63, 329.63, 392.00], melody: [493.88, 523.25, 659.25, 392.00] },
+            { bass: 87.31,  chord: [174.61, 220.00, 261.63, 329.63], melody: [523.25, 587.33, 659.25, 440.00] },
+            { bass: 98.00,  chord: [196.00, 246.94, 293.66, 329.63], melody: [587.33, 493.88, 659.25, 440.00] }
           ];
         }
 
         start() {
+          // Hint iOS 17+ to play even if the hardware silent switch is enabled
+          try {
+            if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+              navigator.audioSession.type = "playback";
+            }
+          } catch (_) {}
+
           if (this.started) {
-            if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+            this.resumeIfNeeded();
             return;
           }
+
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
 
-          this.ctx = new AudioCtx();
-          this.started = true;
-          const now = this.ctx.currentTime;
+          try {
+            this.ctx = new AudioCtx();
+            this.started = true;
+            this.unlockSilentBuffer();
 
-          this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.setValueAtTime(0.0001, now);
-          this.masterGain.connect(this.ctx.destination);
+            if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
+              this.ctx.resume().catch(() => {});
+            }
 
-          this.musicBus = this.ctx.createBiquadFilter();
-          this.musicBus.type = "lowpass";
-          this.musicBus.frequency.setValueAtTime(1420, now);
-          this.musicBus.Q.setValueAtTime(0.55, now);
+            this.ctx.addEventListener("statechange", () => {
+              if (!this.ctx) return;
+              if (this.ctx.state === "running" && !this.suspendedByTab) {
+                const now = this.ctx.currentTime;
+                if (this.nextBeatTime < now - 0.5) {
+                  this.nextBeatTime = now + 0.08;
+                  this.anchorAudioTime = this.nextBeatTime;
+                  this.anchorBeat = this.beatIndex;
+                }
+                this.startScheduler();
+              }
+            });
 
-          const dryGain = this.ctx.createGain();
-          dryGain.gain.setValueAtTime(1 - CONFIG.audio.reverbMix * 0.42, now);
-          this.musicBus.connect(dryGain);
-          dryGain.connect(this.masterGain);
+            const now = this.ctx.currentTime;
 
-          const convolver = this.ctx.createConvolver();
-          convolver.buffer = this.createReverbImpulse(2.7, 2.6);
-          const reverbGain = this.ctx.createGain();
-          reverbGain.gain.setValueAtTime(CONFIG.audio.reverbMix, now);
-          this.musicBus.connect(convolver);
-          convolver.connect(reverbGain);
-          reverbGain.connect(this.masterGain);
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.setValueAtTime(0.0001, now);
+            this.masterGain.connect(this.ctx.destination);
 
-          this.setupAmbience(now);
-          this.applyGain(CONFIG.audio.fadeInSec);
+            this.musicBus = this.ctx.createBiquadFilter();
+            this.musicBus.type = "lowpass";
+            this.musicBus.frequency.setValueAtTime(1420, now);
+            this.musicBus.Q.setValueAtTime(0.55, now);
 
-          this.nextBeatTime = now + 0.08;
-          this.anchorAudioTime = this.nextBeatTime;
-          this.anchorBeat = 0;
-          this.beatIndex = 0;
-          this.schedulerId = window.setInterval(() => this.schedule(), 90);
+            // Dry path
+            const dryGain = this.ctx.createGain();
+            dryGain.gain.setValueAtTime(1 - CONFIG.audio.reverbMix * 0.3, now);
+            this.musicBus.connect(dryGain);
+            dryGain.connect(this.masterGain);
+
+            // Cozy low-CPU stereo feedback-delay reverb
+            this.setupLightReverb(now);
+
+            // Soft short-loop mono rain/breeze texture (fast generation on phones)
+            this.setupAmbience(now);
+
+            this.applyGain(CONFIG.audio.fadeInSec);
+
+            this.nextBeatTime = now + 0.08;
+            this.anchorAudioTime = this.nextBeatTime;
+            this.anchorBeat = 0;
+            this.beatIndex = 0;
+            this.startScheduler();
+          } catch (_) {
+            // Keep visual scene running gracefully even if Web Audio is blocked
+            this.started = false;
+          }
         }
 
-        createReverbImpulse(duration, decay) {
-          const sr = this.ctx.sampleRate;
-          const length = Math.floor(sr * duration);
-          const impulse = this.ctx.createBuffer(2, length, sr);
-          for (let ch = 0; ch < 2; ch++) {
-            const data = impulse.getChannelData(ch);
-            let last = 0;
-            for (let i = 0; i < length; i++) {
-              const t = i / length;
-              const env = Math.min(1, i / (sr * 0.018)) * Math.pow(1 - t, decay);
-              const white = Math.random() * 2 - 1;
-              last = last * 0.56 + white * 0.44;
-              data[i] = last * env * 0.72;
-            }
+        // Synchronous 1-sample silent buffer guarantees unlock on older iOS Safari
+        unlockSilentBuffer() {
+          if (!this.ctx) return;
+          try {
+            const buf = this.ctx.createBuffer(1, 1, 22050);
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+          } catch (_) {}
+        }
+
+        resumeIfNeeded() {
+          if (!this.ctx || this.suspendedByTab) return;
+          if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
+            this.unlockSilentBuffer();
+            this.ctx.resume().catch(() => {});
           }
-          return impulse;
+        }
+
+        setupLightReverb(now) {
+          const dL = this.ctx.createDelay(0.6);
+          const dR = this.ctx.createDelay(0.6);
+          dL.delayTime.setValueAtTime(0.21, now);
+          dR.delayTime.setValueAtTime(0.31, now);
+
+          const lpL = this.ctx.createBiquadFilter();
+          const lpR = this.ctx.createBiquadFilter();
+          lpL.type = "lowpass";
+          lpR.type = "lowpass";
+          lpL.frequency.setValueAtTime(1350, now);
+          lpR.frequency.setValueAtTime(1180, now);
+
+          const fbL = this.ctx.createGain();
+          const fbR = this.ctx.createGain();
+          fbL.gain.setValueAtTime(0.42, now);
+          fbR.gain.setValueAtTime(0.40, now);
+
+          const wetGain = this.ctx.createGain();
+          wetGain.gain.setValueAtTime(CONFIG.audio.reverbMix, now);
+
+          this.musicBus.connect(dL);
+          this.musicBus.connect(dR);
+
+          dL.connect(lpL);
+          lpL.connect(fbL);
+          fbL.connect(dR); // subtle cross-feed stereo bloom
+
+          dR.connect(lpR);
+          lpR.connect(fbR);
+          fbR.connect(dL);
+
+          // Route wet stereo signals gently back to master
+          if (this.ctx.createChannelMerger) {
+            const merger = this.ctx.createChannelMerger(2);
+            lpL.connect(merger, 0, 0);
+            lpR.connect(merger, 0, 1);
+            merger.connect(wetGain);
+          } else {
+            lpL.connect(wetGain);
+            lpR.connect(wetGain);
+          }
+          wetGain.connect(this.masterGain);
         }
 
         setupAmbience(now) {
           const sr = this.ctx.sampleRate;
-          const length = sr * 4;
-          const buffer = this.ctx.createBuffer(2, length, sr);
-          for (let ch = 0; ch < 2; ch++) {
-            const data = buffer.getChannelData(ch);
-            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-            for (let i = 0; i < length; i++) {
-              const white = Math.random() * 2 - 1;
-              b0 = 0.99886 * b0 + white * 0.0555179;
-              b1 = 0.99332 * b1 + white * 0.0750759;
-              b2 = 0.96900 * b2 + white * 0.1538520;
-              b3 = 0.86650 * b3 + white * 0.3104856;
-              b4 = 0.55000 * b4 + white * 0.5329522;
-              b5 = -0.7616 * b5 - white * 0.0168980;
-              data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.044;
-              b6 = white * 0.115926;
-            }
+          const length = Math.floor(sr * 2.0);
+          const buffer = this.ctx.createBuffer(1, length, sr);
+          const data = buffer.getChannelData(0);
+
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.044;
+            b6 = white * 0.115926;
+          }
+
+          // Crossfade end into start for a seamless loop seam
+          const fade = Math.min(Math.floor(sr * 0.08), Math.floor(length * 0.1));
+          for (let i = 0; i < fade; i++) {
+            const t = i / fade;
+            const tailIdx = length - fade + i;
+            data[tailIdx] = data[tailIdx] * (1 - t) + data[i] * t;
           }
 
           const noise = this.ctx.createBufferSource();
@@ -604,14 +753,26 @@
           noise.start(now);
         }
 
+        startScheduler() {
+          if (this.schedulerId !== null) return;
+          this.schedulerId = window.setInterval(() => this.schedule(), 110);
+        }
+
+        stopScheduler() {
+          if (this.schedulerId !== null) {
+            window.clearInterval(this.schedulerId);
+            this.schedulerId = null;
+          }
+        }
+
         notifyWindGust(strength) {
           if (!this.ctx || !this.ambienceFilter || !this.ambienceGain || this.suspendedByTab) return;
-          if (Math.abs(strength - this.lastGustBoost) < 0.04) return;
+          if (Math.abs(strength - this.lastGustBoost) < 0.05) return;
           this.lastGustBoost = strength;
           const now = this.ctx.currentTime;
           this.ambienceFilter.frequency.setTargetAtTime(840 + strength * 650, now, 0.35);
           this.ambienceGain.gain.setTargetAtTime(
-            CONFIG.audio.ambienceGain * (1 + strength * 0.72),
+            CONFIG.audio.ambienceGain * (1 + strength * 0.7),
             now,
             0.35
           );
@@ -620,12 +781,12 @@
         setVolume(val) {
           this.volume = clamp(val, 0, 1);
           if (this.volume > 0 && this.muted) this.muted = false;
-          this.applyGain(0.18);
+          this.applyGain(0.14);
         }
 
         toggleMute() {
           this.muted = !this.muted;
-          this.applyGain(this.muted ? CONFIG.audio.fadeOutSec : 0.7);
+          this.applyGain(this.muted ? CONFIG.audio.fadeOutSec : 0.6);
           return this.muted;
         }
 
@@ -639,6 +800,7 @@
         }
 
         pauseForHiddenTab() {
+          this.stopScheduler();
           if (!this.ctx || !this.started) return;
           this.suspendedByTab = true;
           this.ctx.suspend().catch(() => {});
@@ -648,12 +810,14 @@
           if (!this.ctx || !this.started) return;
           this.suspendedByTab = false;
           this.ctx.resume().then(() => {
+            if (!this.ctx) return;
             const now = this.ctx.currentTime;
             if (this.nextBeatTime < now - 0.5) {
               this.nextBeatTime = now + 0.08;
               this.anchorAudioTime = this.nextBeatTime;
               this.anchorBeat = this.beatIndex;
             }
+            this.startScheduler();
           }).catch(() => {});
         }
 
@@ -666,7 +830,7 @@
 
         schedule() {
           if (!this.ctx || this.ctx.state !== "running") return;
-          const lookAhead = 0.28;
+          const lookAhead = 0.30;
           while (this.nextBeatTime < this.ctx.currentTime + lookAhead) {
             this.triggerBeat(this.beatIndex, this.nextBeatTime);
             this.nextBeatTime += this.beatSec;
@@ -792,7 +956,10 @@
        * SCENE STATE & DOM
        * ====================================================================== */
       const canvas = document.getElementById("scene");
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const bgCanvas = document.createElement("canvas");
+      const bgCtx = bgCanvas.getContext("2d", { alpha: false });
+
       const introOverlay = document.getElementById("intro-overlay");
       const startBtn = document.getElementById("start-btn");
       const controls = document.getElementById("controls");
@@ -812,23 +979,25 @@
         });
       }
 
-      let W = window.innerWidth;
-      let H = window.innerHeight;
-      let DPR = Math.min(window.devicePixelRatio || 1, 2);
-      let U = 1;           // uniform bouquet scale unit
-      let pivotX = W * 0.5;
-      let pivotY = H * 0.68;
-      let sillY = H * 0.85;
+      let W = 0;
+      let H = 0;
+      let DPR = 1;
+      let U = 1;
+      let pivotX = 0;
+      let pivotY = 0;
+      let sillY = 0;
 
       let simTime = 0;
       let realTime = 0;
       let beatPos = 0;
       let lastFrameTs = 0;
       let rafId = null;
+      let resizePending = false;
       let isHidden = document.hidden;
       let hasInteracted = false;
 
-      // 3D bouquet yaw rotation (drag horizontally to spin, springs gently back to idle)
+      // Single-pointer tracking for rock-solid touch drag & tap
+      let activePointerId = null;
       const bouquetRot = {
         yaw: 0,
         vel: 0,
@@ -893,7 +1062,6 @@
           const petals = [];
           const outerCount = 3;
           const innerCount = 3;
-          // 6 classic sculpted lily petals: 3 outer sepals, 3 inner petals
           for (let i = 0; i < outerCount + innerCount; i++) {
             const isInner = i >= outerCount;
             const idxInRing = isInner ? i - outerCount : i;
@@ -919,7 +1087,6 @@
             dir: normalizeVec({ x: spec.dir[0], y: spec.dir[1], z: spec.dir[2] }),
             targetState: spec.state >= 0.85 ? 1.0 : spec.state,
             isFullyOpen: spec.state >= 0.85,
-            startOpen: spec.state,
             animFrom: spec.state,
             animTo: spec.state,
             animT: 1,
@@ -937,7 +1104,6 @@
             leanVY: 0,
             dipY: 0,
             dipVY: 0,
-            // Updated each frame after 3D transform for hit-testing & butterfly perch
             screenX: 0,
             screenY: 0,
             screenZ: 0,
@@ -951,7 +1117,6 @@
 
       function buildFoliage() {
         leaves.length = 0;
-        // Long pointed lily leaves fanning all around the bouquet (front, sides & back)
         const leafCount = 16;
         for (let i = 0; i < leafCount; i++) {
           const theta = (i / leafCount) * TAU + rand(-0.14, 0.14);
@@ -970,7 +1135,6 @@
           });
         }
 
-        // Baby's breath delicate branching sprigs
         babysBreath.length = 0;
         const bbCount = 11;
         for (let i = 0; i < bbCount; i++) {
@@ -983,7 +1147,6 @@
             florets.push({
               ox: rand(-22, 22),
               oy: rand(-28, 12),
-              oz: rand(-14, 14),
               r: rand(2.3, 3.8),
               phase: rand(0, TAU)
             });
@@ -998,7 +1161,6 @@
           });
         }
 
-        // Small feathery fern sprigs
         ferns.length = 0;
         const fernCount = 9;
         for (let i = 0; i < fernCount; i++) {
@@ -1015,7 +1177,6 @@
           });
         }
 
-        // Cut green stem bottoms peeking softly out of the bottom wrap cone
         lowerStems.length = 0;
         for (let i = 0; i < 9; i++) {
           const a = (i / 9) * TAU + rand(-0.2, 0.2);
@@ -1037,7 +1198,7 @@
             y: Math.random() * H,
             vx: rand(3, 11),
             vy: rand(-7, 4),
-            size: rand(1.0, 2.5),
+            size: rand(1.1, 2.5),
             phase: rand(0, TAU),
             twinkle: rand(0.6, 1.5)
           });
@@ -1075,7 +1236,7 @@
           targetY: sillY + rand(-4, 24),
           vy: rand(16, 26),
           spiralPhase: rand(0, TAU),
-          spiralAmp: rand(22, 46),
+          spiralAmp: rand(20, 42),
           rot: rand(0, TAU),
           rotSpeed: rand(-1.3, 1.3),
           tumblePhase: rand(0, TAU),
@@ -1087,7 +1248,7 @@
         };
       }
 
-      function spawnSparkles(x, y, count, color = CONFIG.lily.glow) {
+      function spawnSparkles(x, y, count, isPollenMix = true) {
         for (let i = 0; i < count; i++) {
           if (particles.length >= CONFIG.ambient.maxParticles) particles.shift();
           const a = rand(0, TAU);
@@ -1097,32 +1258,140 @@
             y: y + Math.sin(a) * rand(2, 10),
             vx: Math.cos(a) * spd * 0.7,
             vy: -rand(16, 48),
-            size: rand(1.4, 3.6),
+            size: rand(1.5, 3.6),
             life: 0,
-            maxLife: rand(1.3, 2.6),
+            maxLife: rand(1.3, 2.5),
             phase: rand(0, TAU),
-            color: i % 3 === 0 ? CONFIG.lily.pollen : color
+            isPollen: isPollenMix && i % 3 === 0
           });
         }
       }
 
       /* ======================================================================
-       * 3D PROJECTION & LAYOUT
+       * VIEWPORT METRICS, OFF-SCREEN BACKGROUND CACHE & 3D PROJECTION
        * ====================================================================== */
-      function updateMetrics() {
-        W = window.innerWidth;
-        H = window.innerHeight;
+      function getViewportSize() {
+        const vv = window.visualViewport;
+        if (vv) {
+          return {
+            w: Math.max(240, Math.round(vv.width)),
+            h: Math.max(240, Math.round(vv.height))
+          };
+        }
+        return {
+          w: Math.max(240, window.innerWidth),
+          h: Math.max(240, window.innerHeight)
+        };
+      }
+
+      function renderStaticRoomCache() {
+        bgCanvas.width = W;
+        bgCanvas.height = H;
+
+        // Primary diagonal wall gradient: warm cream-peach near window -> soft lavender corner
+        const bg = bgCtx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, CONFIG.room.wallTopLeft);
+        bg.addColorStop(0.52, CONFIG.room.wallMid);
+        bg.addColorStop(1, CONFIG.room.wallBottomRight);
+        bgCtx.fillStyle = bg;
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Soft ambient radial warmth hugging behind the bouquet
+        const halo = bgCtx.createRadialGradient(
+          pivotX, pivotY - 115 * U, 18 * U,
+          pivotX, pivotY - 115 * U, Math.max(W, H) * 0.46
+        );
+        halo.addColorStop(0, hexAlpha("#fff9ee", 0.56));
+        halo.addColorStop(0.42, hexAlpha("#f9dfd6", 0.24));
+        halo.addColorStop(1, hexAlpha("#d9cae0", 0));
+        bgCtx.fillStyle = halo;
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Softly out-of-focus room corner shadow on right
+        const corner = bgCtx.createLinearGradient(W * 0.65, 0, W, 0);
+        corner.addColorStop(0, "rgba(182, 162, 192, 0)");
+        corner.addColorStop(1, "rgba(156, 138, 174, 0.24)");
+        bgCtx.fillStyle = corner;
+        bgCtx.fillRect(W * 0.65, 0, W * 0.35, H);
+
+        // Sunlit blurred window pane along top-left edge
+        const winW = W * 0.28;
+        const winH = H * 0.64;
+        const wg = bgCtx.createRadialGradient(winW * 0.15, winH * 0.22, 10, winW * 0.25, winH * 0.28, Math.max(winW, winH) * 0.85);
+        wg.addColorStop(0, hexAlpha(CONFIG.room.windowGlow, 0.68));
+        wg.addColorStop(0.55, hexAlpha(CONFIG.room.windowGlow, 0.20));
+        wg.addColorStop(1, hexAlpha(CONFIG.room.windowGlow, 0));
+        bgCtx.fillStyle = wg;
+        bgCtx.fillRect(0, 0, winW * 1.4, winH * 1.3);
+
+        bgCtx.strokeStyle = CONFIG.room.windowFrame;
+        bgCtx.lineWidth = Math.max(10, W * 0.015);
+        bgCtx.beginPath();
+        bgCtx.moveTo(winW * 0.42, 0);
+        bgCtx.lineTo(winW * 0.34, winH * 0.85);
+        bgCtx.moveTo(0, winH * 0.38);
+        bgCtx.lineTo(winW * 0.66, winH * 0.32);
+        bgCtx.stroke();
+
+        // Cozy softly blurred wooden windowsill ledge
+        const sg = bgCtx.createLinearGradient(0, sillY - 12, 0, H);
+        sg.addColorStop(0, "rgba(236, 210, 190, 0)");
+        sg.addColorStop(0.14, hexAlpha(CONFIG.room.sillTop, 0.86));
+        sg.addColorStop(0.45, hexAlpha(CONFIG.room.sillEdge, 0.90));
+        sg.addColorStop(1, hexAlpha("#ab8980", 0.94));
+        bgCtx.fillStyle = sg;
+        bgCtx.fillRect(0, sillY - 12, W, H - sillY + 12);
+
+        bgCtx.fillStyle = "rgba(255, 246, 232, 0.36)";
+        bgCtx.fillRect(0, sillY + 6, W, 3);
+      }
+
+      function updateMetrics(force = false) {
+        const size = getViewportSize();
+        if (!force && Math.abs(size.w - W) < 1 && Math.abs(size.h - H) < 2) return;
+
+        const prevW = W || size.w;
+        const prevH = H || size.h;
+        W = size.w;
+        H = size.h;
         DPR = Math.min(window.devicePixelRatio || 1, 2);
 
         canvas.width = Math.round(W * DPR);
         canvas.height = Math.round(H * DPR);
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-        // Fit full bouquet cleanly inside viewport on both desktop & portrait phone
-        U = clamp(Math.min(W * 0.94, H * 0.84) / 480, 0.56, 1.32);
+        // Adaptive framing for both portrait phones and short landscape phones
+        U = clamp(Math.min((W * 0.96) / 400, (H * 0.88) / 520), 0.50, 1.32);
         pivotX = W * 0.5;
-        pivotY = H * 0.5 + 72 * U;
+        const verticalShift = H < 500 ? 60 * U : 76 * U;
+        pivotY = H * 0.5 + verticalShift;
         sillY = pivotY + 132 * U;
+
+        renderStaticRoomCache();
+
+        // Rescale ambient particles gently when rotating phone
+        if (prevW > 0 && prevH > 0 && dustMotes.length) {
+          const sx = W / prevW;
+          const sy = H / prevH;
+          for (const d of dustMotes) {
+            d.x *= sx;
+            d.y *= sy;
+          }
+          for (const f of fireflies) {
+            f.x *= sx;
+            f.y *= sy;
+          }
+        }
+      }
+
+      function scheduleResize() {
+        if (resizePending) return;
+        resizePending = true;
+        requestAnimationFrame(() => {
+          resizePending = false;
+          updateMetrics(false);
+          if (isHidden) renderFrame();
+        });
       }
 
       function rotateYVec(v, yaw) {
@@ -1173,14 +1442,13 @@
         const startY = rand(0.14, 0.42) * H;
         const exitLeft = Math.random() < 0.5 ? !fromLeft : fromLeft;
 
-        // Pick a visible front-ish lily to visit (prefer open blooms)
         const frontOpen = lilies.filter((l) => l.screenZ > -10 && l.targetState >= 0.85);
         const fallback = lilies.filter((l) => l.screenZ > -15);
         const pool = frontOpen.length ? frontOpen : (fallback.length ? fallback : lilies);
         const target = pool[Math.floor(Math.random() * pool.length)];
 
         const midX = pivotX + rand(-0.24, 0.24) * W;
-        const midY = pivotY - rand(195, 310) * U;
+        const midY = Math.max(48, pivotY - rand(195, 300) * U);
 
         butterfly.x = startX;
         butterfly.y = startY;
@@ -1190,13 +1458,13 @@
         butterfly.wingOpen = 1;
 
         const p0 = { x: startX, y: startY };
-        const p1 = { x: lerp(startX, midX, 0.4), y: midY - rand(35, 90) };
-        const p2 = { x: midX + (fromLeft ? -55 : 55), y: midY + rand(-25, 50) };
+        const p1 = { x: lerp(startX, midX, 0.4), y: midY - rand(28, 76) };
+        const p2 = { x: midX + (fromLeft ? -55 : 55), y: midY + rand(-22, 46) };
         const p3 = { x: midX, y: midY };
 
         const q0 = p3;
-        const q1 = { x: lerp(midX, target.screenX, 0.35) + rand(-70, 70), y: Math.min(midY, target.screenY) - rand(40, 88) };
-        const q2 = { x: target.screenX + rand(-48, 48), y: target.screenY - rand(48, 92) };
+        const q1 = { x: lerp(midX, target.screenX, 0.35) + rand(-65, 65), y: Math.max(36, Math.min(midY, target.screenY) - rand(36, 80)) };
+        const q2 = { x: target.screenX + rand(-44, 44), y: target.screenY - rand(44, 84) };
         const q3 = { x: target.screenX, y: target.screenY - target.screenR * 0.25 };
 
         butterfly.queue = [
@@ -1261,7 +1529,7 @@
               butterfly.perchTime = rand(2.8, 4.6);
               if (butterfly.targetLily) {
                 butterfly.targetLily.dipVY += 34;
-                spawnSparkles(butterfly.x, butterfly.y, 4, CONFIG.lily.pollen);
+                spawnSparkles(butterfly.x, butterfly.y, 4, true);
               }
             } else {
               butterfly.state = "waiting";
@@ -1283,7 +1551,7 @@
             const p0 = { x: butterfly.x, y: butterfly.y };
             const ex = butterfly.exitInfo.exitX;
             const ey = butterfly.exitInfo.exitY;
-            const p1 = { x: p0.x + (ex > p0.x ? 75 : -75), y: p0.y - rand(95, 160) };
+            const p1 = { x: p0.x + (ex > p0.x ? 75 : -75), y: Math.max(24, p0.y - rand(95, 160)) };
             const p2 = { x: lerp(p0.x, ex, 0.55), y: lerp(p0.y, ey, 0.4) + rand(-60, 50) };
             butterfly.path = { kind: "curve", p0, p1, p2, p3: { x: ex, y: ey }, dur: rand(3.6, 5.0) };
             butterfly.segT = 0;
@@ -1318,7 +1586,6 @@
 
       function updateBouquetRotation(dt) {
         if (bouquetRot.dragging) return;
-        // Shortest wrapped angle eases cleanly back to idle center 0
         bouquetRot.yaw = wrapAnglePi(bouquetRot.yaw);
         const k = 3.6;
         const damp = 3.9;
@@ -1354,12 +1621,10 @@
         const musicPulse = Math.pow(0.5 + 0.5 * Math.cos(beatPos * Math.PI), 2);
         const musicSway = Math.sin(beatPos * Math.PI * 0.5);
 
-        // Update 8 lilies
         for (const lily of lilies) {
           const baseProj = projectPoint(lily.lx, lily.ly, lily.lz, bouquetRot.yaw, gSway * 0.55, 0);
           const localGust = getGustAtX(baseProj.x);
 
-          // Individual stem phase + subtle music coupling + gust
           const indSwayX =
             Math.sin(simTime * 0.72 + lily.swayPhase) * 6.5 +
             musicSway * 3.0 +
@@ -1386,11 +1651,9 @@
           lily.screenPersp = p.persp;
           lily.screenR = 46 * lily.scale * U * p.persp;
 
-          // Smooth easing axial rotation (360° every 42-58 sec)
           const rotEase = 1 + 0.30 * Math.sin(simTime * 0.32 + lily.rotPhase);
           lily.rotAngle += lily.rotSpeed * lily.rotDir * rotEase * dt * mScale;
 
-          // Bloom / close animation with staggered per-petal elastic ease
           if (lily.animActive) {
             const isOpening = lily.animTo > lily.animFrom;
             const dur = isOpening ? 1.85 : 1.2;
@@ -1423,19 +1686,16 @@
             Math.abs(localGust) * 0.055;
         }
 
-        // Update leaves
         for (const leaf of leaves) {
           const bp = projectPoint(leaf.lx, leaf.ly, leaf.lz, bouquetRot.yaw, gSway * 0.65, 0);
           updateLeanSpring(leaf, bp.x, bp.y, 44 * U, dt);
         }
 
-        // Update baby's breath
         for (const bb of babysBreath) {
           const bp = projectPoint(bb.lx, bb.ly, bb.lz, bouquetRot.yaw, gSway * 0.65, 0);
           updateLeanSpring(bb, bp.x, bp.y, 38 * U, dt);
         }
 
-        // Update fern sprigs
         for (const fr of ferns) {
           const bp = projectPoint(fr.lx, fr.ly, fr.lz, bouquetRot.yaw, gSway * 0.65, 0);
           updateLeanSpring(fr, bp.x, bp.y, 42 * U, dt);
@@ -1443,7 +1703,6 @@
       }
 
       function updateAmbient(dt, mScale) {
-        // Dust motes drift gently across the golden-hour light shafts
         for (const d of dustMotes) {
           const gustPush = gust.active ? getGustAtX(d.x) * 32 : 0;
           d.x += (d.vx + gustPush + Math.sin(simTime * 0.45 + d.phase) * 5) * dt * mScale;
@@ -1454,7 +1713,6 @@
           if (d.y > H + 16) d.y = -16;
         }
 
-        // Soft glowing fireflies / floating light motes
         for (const f of fireflies) {
           const gustPush = gust.active ? getGustAtX(f.x) * 26 : 0;
           f.x += (f.vx + gustPush + Math.sin(simTime * 0.55 + f.phase) * 7) * dt * mScale;
@@ -1465,7 +1723,6 @@
           if (f.y > H * 0.92) f.y = -18;
         }
 
-        // Occasionally detaching petals & leaves spiraling gracefully down
         for (let i = 0; i < fallingItems.length; i++) {
           const it = fallingItems[i];
           if (it.delay > 0) {
@@ -1496,7 +1753,6 @@
           }
         }
 
-        // Bloom sparkles & pollen motes floating upward
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
           pt.life += dt;
@@ -1509,55 +1765,12 @@
       }
 
       /* ======================================================================
-       * RENDERING — COZY GOLDEN-HOUR ROOM BACKGROUND & RAYS
+       * RENDERING — CACHED ROOM + DYNAMIC GOLDEN-HOUR LIGHT RAYS
        * ====================================================================== */
       function drawRoomBackground() {
-        // Primary diagonal wall gradient: warm cream-peach near window -> soft lavender corner
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, CONFIG.room.wallTopLeft);
-        bg.addColorStop(0.52, CONFIG.room.wallMid);
-        bg.addColorStop(1, CONFIG.room.wallBottomRight);
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(bgCanvas, 0, 0, W, H);
 
-        // Soft ambient radial warmth hugging behind the bouquet
-        const halo = ctx.createRadialGradient(pivotX, pivotY - 115 * U, 20 * U, pivotX, pivotY - 115 * U, Math.max(W, H) * 0.45);
-        halo.addColorStop(0, hexAlpha("#fff9ee", 0.56));
-        halo.addColorStop(0.42, hexAlpha("#f9dfd6", 0.24));
-        halo.addColorStop(1, hexAlpha("#d9cae0", 0));
-        ctx.fillStyle = halo;
-        ctx.fillRect(0, 0, W, H);
-
-        // Softly out-of-focus room corner vertical blend on right side
-        const corner = ctx.createLinearGradient(W * 0.65, 0, W, 0);
-        corner.addColorStop(0, "rgba(182, 162, 192, 0)");
-        corner.addColorStop(1, "rgba(156, 138, 174, 0.24)");
-        ctx.fillStyle = corner;
-        ctx.fillRect(W * 0.65, 0, W * 0.35, H);
-
-        // Soft blurred sunlit window suggestion along top-left edge
-        ctx.save();
-        const winW = W * 0.28;
-        const winH = H * 0.64;
-        const wg = ctx.createRadialGradient(winW * 0.15, winH * 0.22, 10, winW * 0.25, winH * 0.28, Math.max(winW, winH) * 0.85);
-        wg.addColorStop(0, hexAlpha(CONFIG.room.windowGlow, 0.68));
-        wg.addColorStop(0.55, hexAlpha(CONFIG.room.windowGlow, 0.20));
-        wg.addColorStop(1, hexAlpha(CONFIG.room.windowGlow, 0));
-        ctx.fillStyle = wg;
-        ctx.fillRect(0, 0, winW * 1.4, winH * 1.3);
-
-        // Faint soft window mullion shadows blurred visually via translucent wide gradients
-        ctx.strokeStyle = CONFIG.room.windowFrame;
-        ctx.lineWidth = Math.max(10, W * 0.015);
-        ctx.beginPath();
-        ctx.moveTo(winW * 0.42, 0);
-        ctx.lineTo(winW * 0.34, winH * 0.85);
-        ctx.moveTo(0, winH * 0.38);
-        ctx.lineTo(winW * 0.66, winH * 0.32);
-        ctx.stroke();
-        ctx.restore();
-
-        // Warm diagonal window light beams streaming across the room
+        // Gently breathing diagonal window light beams
         ctx.save();
         const beams = [
           { x0: -W * 0.04, w0: W * 0.14, x1: W * 0.42, w1: W * 0.24, a: 0.15 },
@@ -1581,20 +1794,7 @@
         });
         ctx.restore();
 
-        // Cozy softly blurred wooden windowsill ledge supporting the scene
-        const sg = ctx.createLinearGradient(0, sillY - 12, 0, H);
-        sg.addColorStop(0, "rgba(236, 210, 190, 0)");
-        sg.addColorStop(0.14, hexAlpha(CONFIG.room.sillTop, 0.86));
-        sg.addColorStop(0.45, hexAlpha(CONFIG.room.sillEdge, 0.90));
-        sg.addColorStop(1, hexAlpha("#ab8980", 0.94));
-        ctx.fillStyle = sg;
-        ctx.fillRect(0, sillY - 12, W, H - sillY + 12);
-
-        // Soft top highlight rim along windowsill
-        ctx.fillStyle = "rgba(255, 246, 232, 0.36)";
-        ctx.fillRect(0, sillY + 6, W, 3);
-
-        // Soft grounded golden-hour shadow cast diagonally beneath bouquet
+        // Soft grounded golden-hour shadow shifting slightly with bouquet sway
         const shX = pivotX + 26 * U + getGlobalSway() * 0.4;
         const shY = sillY + 18 * U;
         const shG = ctx.createRadialGradient(shX, shY, 8 * U, shX, shY, 155 * U);
@@ -1611,12 +1811,9 @@
        * RENDERING — 3D CRAFT PAPER WRAP, TISSUE PAPER & RIBBON
        * ====================================================================== */
       function getKraftRimProfile(theta) {
-        // theta=0 faces front (+Z); theta=PI faces back (-Z)
         const c = Math.cos(theta);
         const s = Math.sin(theta);
-        // Back rises taller to frame blooms; front drops lower to reveal stems gracefully
         const backness = 0.5 - 0.5 * c;
-        // Side triangular corner peaks reminiscent of folded florist craft wrap
         const sidePeak = Math.pow(Math.abs(s), 2.4) * 28;
         const topY = -lerp(62, 148, Math.pow(backness, 0.85)) - sidePeak * 0.7;
         const topR = lerp(84, 114, backness) + sidePeak * 0.45;
@@ -1629,7 +1826,7 @@
         const backTissue = [];
         const frontTissue = [];
 
-        const segs = 22;
+        const segs = 20;
         const yaw = bouquetRot.yaw;
         const gSway = getGlobalSway();
         const waistR = 28;
@@ -1645,27 +1842,23 @@
           const p1 = getKraftRimProfile(t1);
           const swayTop = gSway * 0.25;
 
-          // Upper cone section (waist -> rim)
           const uTop0 = projectPoint(Math.sin(t0) * p0.topR, p0.topY, Math.cos(t0) * p0.topR, yaw, swayTop, 0);
           const uTop1 = projectPoint(Math.sin(t1) * p1.topR, p1.topY, Math.cos(t1) * p1.topR, yaw, swayTop, 0);
           const uW0   = projectPoint(Math.sin(t0) * waistR, 0, Math.cos(t0) * waistR, yaw, 0, 0);
           const uW1   = projectPoint(Math.sin(t1) * waistR, 0, Math.cos(t1) * waistR, yaw, 0, 0);
 
-          // Lower flared skirt (waist -> bottom edge)
           const lB0   = projectPoint(Math.sin(t0) * botR, botY, Math.cos(t0) * botR, yaw, -swayTop * 0.15, 0);
           const lB1   = projectPoint(Math.sin(t1) * botR, botY, Math.cos(t1) * botR, yaw, -swayTop * 0.15, 0);
 
           const rotMid = rotateYVec({ x: Math.sin(tm), y: 0, z: Math.cos(tm) }, yaw);
           const isFront = rotMid.z >= 0;
 
-          // Golden-hour sunlight comes from left (-X, +Z)
           const lightDot = clamp(rotMid.x * -0.58 + rotMid.z * 0.62 + 0.35, 0, 1);
           const outerCol = lightDot > 0.5
             ? mixHex(CONFIG.wrap.kraftMid, CONFIG.wrap.kraftLight, (lightDot - 0.5) * 2)
             : mixHex(CONFIG.wrap.kraftDark, CONFIG.wrap.kraftMid, lightDot * 2);
           const innerCol = mixHex("#a98361", CONFIG.wrap.kraftInner, 0.35 + 0.65 * (1 - lightDot * 0.4));
 
-          // Pleated soft cream inner tissue protruding slightly above kraft paper rim
           const tisLift0 = 18 + Math.sin(t0 * 9 + 0.6) * 8;
           const tisLift1 = 18 + Math.sin(t1 * 9 + 0.6) * 8;
           const gustPush = getGustAtX(uTop0.x) * 6;
@@ -1708,17 +1901,7 @@
           }
         }
 
-        // Front wrap diagonal overlap cuff fold (only visible on front face)
-        const foldPts = [];
-        for (const a of [-0.62, 0.0, 0.62]) {
-          const prof = getKraftRimProfile(a);
-          const rot = rotateYVec({ x: Math.sin(a), y: 0, z: Math.cos(a) }, yaw);
-          if (rot.z > -0.15) {
-            foldPts.push(a);
-          }
-        }
-
-        return { backPanels, frontPanels, backTissue, frontTissue, foldPts };
+        return { backPanels, frontPanels, backTissue, frontTissue };
       }
 
       function drawPaperQuad(p, isTissue = false) {
@@ -1732,7 +1915,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Tiny same-color seam fill prevents hairline gaps between 3D cone quads
         ctx.strokeStyle = p.color;
         ctx.lineWidth = 0.9;
         ctx.stroke();
@@ -1790,7 +1972,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Crisp paper fold edge highlight
         ctx.strokeStyle = "rgba(255, 246, 232, 0.55)";
         ctx.lineWidth = 1.25;
         ctx.beginPath();
@@ -1798,7 +1979,6 @@
         ctx.lineTo(topR.x, topR.y);
         ctx.stroke();
 
-        // Soft cast shadow underneath overlapping fold
         ctx.strokeStyle = "rgba(116, 82, 58, 0.22)";
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -1835,9 +2015,8 @@
         const gSway = getGlobalSway();
         const waistR = 30.5;
         const bandH = 14;
-        const segs = 18;
+        const segs = 16;
 
-        // Draw ribbon collar wrapping around the waist (visible side facing camera)
         const bandQuads = [];
         for (let i = 0; i < segs; i++) {
           const t0 = (i / segs) * TAU;
@@ -1873,7 +2052,6 @@
           ctx.stroke();
         }
 
-        // Bow knot & fluttering tails anchored on the front center of the ribbon
         const bowAnchor = projectPoint(0, 0, waistR + 2, yaw, 0, 0);
         const facingFront = rotateYVec({ x: 0, y: 0, z: 1 }, yaw).z;
         if (facingFront <= 0.08) return;
@@ -1882,7 +2060,6 @@
         const s = U * bowAnchor.persp;
         const localGust = getGustAtX(bowAnchor.x);
 
-        // Two softly fluttering swallowtail ribbon ends hanging down
         for (const side of [-1, 1]) {
           const flutter1 = Math.sin(simTime * 1.9 + side * 1.1) * 5 + localGust * 20;
           const flutter2 = Math.sin(simTime * 2.5 + side * 1.9 - 0.8) * 10 + localGust * 36;
@@ -1903,7 +2080,6 @@
           rg.addColorStop(0.5, CONFIG.wrap.ribbonMid);
           rg.addColorStop(1, CONFIG.wrap.ribbonDark);
 
-          // Left and right edges of tapering satin tail with notched swallowtail tip
           ctx.fillStyle = rg;
           ctx.beginPath();
           ctx.moveTo(startX - baseW * 0.45, startY);
@@ -1919,7 +2095,6 @@
           ctx.stroke();
         }
 
-        // Plump pleated bow loops
         ctx.save();
         ctx.translate(bowAnchor.x, bowAnchor.y);
         ctx.scale(foreshorten, 1);
@@ -1947,7 +2122,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // Soft inner crease
           ctx.strokeStyle = hexAlpha(CONFIG.wrap.ribbonDark, 0.36);
           ctx.lineWidth = 1.2 * s;
           ctx.beginPath();
@@ -1956,7 +2130,6 @@
           ctx.stroke();
         }
 
-        // Central silk knot
         const kg = ctx.createRadialGradient(-3 * s, -4 * s, 1, 0, 0, 12 * s);
         kg.addColorStop(0, CONFIG.wrap.ribbonLight);
         kg.addColorStop(0.7, CONFIG.wrap.ribbonMid);
@@ -1999,7 +2172,6 @@
 
         const depthLight = clamp((tip.z + 140) / 280, 0, 1);
 
-        ctx.save();
         const lg = ctx.createLinearGradient(base.x, base.y, tip.x, tip.y);
         lg.addColorStop(0, mixHex(CONFIG.lily.leafDark, CONFIG.lily.leafMid, depthLight * 0.4));
         lg.addColorStop(0.55, leaf.tint);
@@ -2013,14 +2185,12 @@
         ctx.closePath();
         ctx.fill();
 
-        // Delicate central leaf vein
         ctx.strokeStyle = hexAlpha(CONFIG.lily.vein, 0.34);
         ctx.lineWidth = Math.max(0.7, 1.0 * U);
         ctx.beginPath();
         ctx.moveTo(base.x, base.y);
         ctx.quadraticCurveTo(midX, midY, tip.x, tip.y);
         ctx.stroke();
-        ctx.restore();
       }
 
       function drawBabysBreath(bb) {
@@ -2042,7 +2212,6 @@
         const midX = lerp(base.x, tip.x, 0.55);
         const midY = lerp(base.y, tip.y, 0.52);
 
-        ctx.save();
         ctx.strokeStyle = hexAlpha(CONFIG.wrap.babysBreathStem, 0.72);
         ctx.lineWidth = Math.max(0.9, 1.3 * U * tip.persp);
         ctx.lineCap = "round";
@@ -2051,28 +2220,25 @@
         ctx.quadraticCurveTo(midX, midY, tip.x, tip.y);
         ctx.stroke();
 
-        // Forked airy sprigs & tiny cream blossoms
+        // Fine branch lines first
+        ctx.strokeStyle = hexAlpha(CONFIG.wrap.babysBreathStem, 0.45);
+        ctx.lineWidth = 0.75 * U;
+        ctx.beginPath();
         for (const f of bb.florets) {
           const fx = tip.x + f.ox * U * tip.persp + Math.sin(simTime * 1.8 + f.phase) * 1.6;
           const fy = tip.y + f.oy * U * tip.persp + Math.cos(simTime * 1.5 + f.phase) * 1.3;
-          ctx.strokeStyle = hexAlpha(CONFIG.wrap.babysBreathStem, 0.45);
-          ctx.lineWidth = 0.75 * U;
-          ctx.beginPath();
           ctx.moveTo(tip.x, tip.y);
           ctx.lineTo(fx, fy);
-          ctx.stroke();
-
-          const r = f.r * U * tip.persp;
-          const g = ctx.createRadialGradient(fx, fy, 0.3, fx, fy, r * 2.1);
-          g.addColorStop(0, hexAlpha("#ffffff", 0.94));
-          g.addColorStop(0.5, hexAlpha(CONFIG.wrap.babysBreath, 0.72));
-          g.addColorStop(1, hexAlpha(CONFIG.wrap.babysBreath, 0));
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(fx, fy, r * 2.1, 0, TAU);
-          ctx.fill();
         }
-        ctx.restore();
+        ctx.stroke();
+
+        // Cached sprite stamps for airy cream florets (zero per-floret gradient allocation)
+        for (const f of bb.florets) {
+          const fx = tip.x + f.ox * U * tip.persp + Math.sin(simTime * 1.8 + f.phase) * 1.6;
+          const fy = tip.y + f.oy * U * tip.persp + Math.cos(simTime * 1.5 + f.phase) * 1.3;
+          const r = f.r * U * tip.persp * 2.1;
+          ctx.drawImage(sprites.babysBreath, fx - r, fy - r, r * 2, r * 2);
+        }
       }
 
       function drawFernSprig(fr) {
@@ -2094,7 +2260,6 @@
         const ctrlX = lerp(base.x, tip.x, 0.46) - (tip.x - base.x) * 0.12;
         const ctrlY = lerp(base.y, tip.y, 0.46);
 
-        ctx.save();
         ctx.strokeStyle = hexAlpha(CONFIG.wrap.fernDark, 0.72);
         ctx.lineWidth = Math.max(0.9, 1.3 * U * tip.persp);
         ctx.beginPath();
@@ -2102,7 +2267,6 @@
         ctx.quadraticCurveTo(ctrlX, ctrlY, tip.x, tip.y);
         ctx.stroke();
 
-        // Paired delicate mint leaflets along upper 60% of the rachis
         for (let i = 0; i < fr.pairs; i++) {
           const t = 0.36 + (i / (fr.pairs - 1)) * 0.62;
           const omt = 1 - t;
@@ -2116,12 +2280,12 @@
           const pinnaLen = lerp(16, 4.5, (t - 0.36) / 0.62) * U * tip.persp;
           const pinnaW = pinnaLen * 0.28;
 
+          ctx.fillStyle = mixHex(CONFIG.wrap.fernDark, CONFIG.wrap.fernLight, (t - 0.3) * 1.15);
           for (const side of [-1, 1]) {
             const ex = px + (nx * side * 0.86 + (tx / tLen) * 0.42) * pinnaLen;
             const ey = py + (ny * side * 0.86 + (ty / tLen) * 0.42) * pinnaLen;
             const mx = (px + ex) * 0.5;
             const my = (py + ey) * 0.5;
-            ctx.fillStyle = mixHex(CONFIG.wrap.fernDark, CONFIG.wrap.fernLight, (t - 0.3) * 1.15);
             ctx.beginPath();
             ctx.moveTo(px, py);
             ctx.quadraticCurveTo(mx - (ty / tLen) * pinnaW * side, my + (tx / tLen) * pinnaW * side, ex, ey);
@@ -2130,11 +2294,10 @@
             ctx.fill();
           }
         }
-        ctx.restore();
       }
 
       /* ======================================================================
-       * RENDERING — 3D ORIENTED LIGHT-GREEN LILIES WITH VISIBLE VEINS & STAMENS
+       * RENDERING — 3D LILIES (NO ctx.clip() FOR FAST MOBILE SAFARI 60FPS)
        * ====================================================================== */
       function drawLilyStem(lily) {
         const base = projectPoint(lily.lx * 0.14, -4, lily.lz * 0.14, bouquetRot.yaw, 0, 0);
@@ -2143,7 +2306,6 @@
         const ctrlX = lerp(base.x, hx, 0.45) + (hx - base.x) * 0.08;
         const ctrlY = lerp(base.y, hy, 0.54);
 
-        ctx.save();
         ctx.lineCap = "round";
         const sg = ctx.createLinearGradient(base.x, base.y, hx, hy);
         sg.addColorStop(0, CONFIG.lily.stemDark);
@@ -2155,7 +2317,6 @@
         ctx.moveTo(base.x, base.y);
         ctx.quadraticCurveTo(ctrlX, ctrlY, hx, hy);
         ctx.stroke();
-        ctx.restore();
       }
 
       function drawLilyPetal3D(lily, petal, basisU, basisV, normal, openRaw) {
@@ -2167,7 +2328,6 @@
         const ca = Math.cos(angle);
         const sa = Math.sin(angle);
 
-        // Radial & tangent vectors in flower plane
         const R = {
           x: basisU.x * ca + basisV.x * sa,
           y: basisU.y * ca + basisV.y * sa,
@@ -2179,7 +2339,6 @@
           z: -basisU.z * sa + basisV.z * ca
         };
 
-        // Authentic curved lily trumpet profile: tight tapered bud -> elegant goblet -> recurved star
         const midPitch   = lerp(0.24, petal.ring === 1 ? 0.58 : 0.68, o);
         const bellyPitch = lerp(0.16, petal.ring === 1 ? 0.96 : 1.08, o);
         const tipPitch   = lerp(-0.04, petal.ring === 1 ? 1.44 : 1.56, o);
@@ -2190,8 +2349,7 @@
           const sp = Math.sin(pitch);
           return {
             x: lily.screenX + (normal.x * cp + R.x * sp) * d + T.x * widthOffset,
-            y: lily.screenY + (normal.y * cp + R.y * sp) * d + T.y * widthOffset,
-            z: (normal.z * cp + R.z * sp) * d
+            y: lily.screenY + (normal.y * cp + R.y * sp) * d + T.y * widthOffset
           };
         };
 
@@ -2213,54 +2371,45 @@
         grad.addColorStop(0.84, CONFIG.lily.petalLight);
         grad.addColorStop(1, CONFIG.lily.petalTip);
 
-        ctx.save();
-        const trace = () => {
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.bezierCurveTo(c1L.x, c1L.y, c2L.x, c2L.y, p3.x, p3.y);
-          ctx.bezierCurveTo(c2R.x, c2R.y, c1R.x, c1R.y, p0.x, p0.y);
-          ctx.closePath();
-        };
-
-        trace();
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.bezierCurveTo(c1L.x, c1L.y, c2L.x, c2L.y, p3.x, p3.y);
+        ctx.bezierCurveTo(c2R.x, c2R.y, c1R.x, c1R.y, p0.x, p0.y);
+        ctx.closePath();
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Clip interior to render crisp, delicate visible botanical veins
-        ctx.save();
-        trace();
-        ctx.clip();
+        // Soft white-green rim highlight around petal silhouette
+        ctx.strokeStyle = hexAlpha(CONFIG.lily.petalTip, isInner ? 0.56 : 0.42);
+        ctx.lineWidth = Math.max(0.7, 1.05 * U * lily.screenPersp);
+        ctx.stroke();
 
-        // Soft central midrib vein
-        ctx.strokeStyle = hexAlpha(CONFIG.lily.vein, 0.56);
-        ctx.lineWidth = Math.max(0.8, 1.25 * U * lily.screenPersp);
+        // Central midrib vein (fits naturally inside petal without expensive clipping)
+        ctx.strokeStyle = hexAlpha(CONFIG.lily.vein, 0.55);
+        ctx.lineWidth = Math.max(0.8, 1.2 * U * lily.screenPersp);
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
         ctx.stroke();
 
-        // Delicate arching lateral veins flanking midrib
+        // Delicate arching lateral veins bounded well inside the Bezier silhouette
+        const vb = ptAt(0.14, midPitch, 0);
         ctx.strokeStyle = hexAlpha(CONFIG.lily.veinDark, 0.24);
-        ctx.lineWidth = Math.max(0.55, 0.8 * U * lily.screenPersp);
+        ctx.lineWidth = Math.max(0.55, 0.78 * U * lily.screenPersp);
+        ctx.beginPath();
         for (const side of [-1, 1]) {
-          for (const mul of [0.34, 0.62]) {
-            const vb = ptAt(0.14, midPitch, 0);
-            const vm = ptAt(0.46, midPitch, side * maxW * mul * wScale);
-            const vt = ptAt(0.82, bellyPitch, side * maxW * mul * 0.62 * wScale);
-            ctx.beginPath();
-            ctx.moveTo(vb.x, vb.y);
-            ctx.quadraticCurveTo(vm.x, vm.y, vt.x, vt.y);
-            ctx.stroke();
-          }
+          // Inner vein pair
+          const vm1 = ptAt(0.46, midPitch, side * maxW * 0.22 * wScale);
+          const vt1 = ptAt(0.78, bellyPitch, side * maxW * 0.14 * wScale);
+          ctx.moveTo(vb.x, vb.y);
+          ctx.quadraticCurveTo(vm1.x, vm1.y, vt1.x, vt1.y);
+          // Outer vein pair
+          const vm2 = ptAt(0.46, midPitch, side * maxW * 0.42 * wScale);
+          const vt2 = ptAt(0.72, bellyPitch, side * maxW * 0.22 * wScale);
+          ctx.moveTo(vb.x, vb.y);
+          ctx.quadraticCurveTo(vm2.x, vm2.y, vt2.x, vt2.y);
         }
-        ctx.restore();
-
-        // Soft white-green rim highlight around petal silhouette
-        trace();
-        ctx.strokeStyle = hexAlpha(CONFIG.lily.petalTip, isInner ? 0.56 : 0.42);
-        ctx.lineWidth = Math.max(0.7, 1.05 * U * lily.screenPersp);
         ctx.stroke();
-        ctx.restore();
       }
 
       function drawLilyStamens3D(lily, basisU, basisV, normal, avgOpen) {
@@ -2268,16 +2417,11 @@
         const vis = clamp((avgOpen - 0.14) / 0.52, 0, 1);
         const len = 34 * lily.scale * U * lily.screenPersp * vis;
 
-        // Soft gentle inner throat glow
-        const hr = 18 * lily.scale * U * lily.screenPersp * vis;
-        const hg = ctx.createRadialGradient(lily.screenX, lily.screenY, 1, lily.screenX, lily.screenY, hr);
-        hg.addColorStop(0, hexAlpha("#f9ffeb", 0.65 * vis));
-        hg.addColorStop(0.55, hexAlpha(CONFIG.lily.glow, 0.25 * vis));
-        hg.addColorStop(1, hexAlpha(CONFIG.lily.glow, 0));
-        ctx.fillStyle = hg;
-        ctx.beginPath();
-        ctx.arc(lily.screenX, lily.screenY, hr, 0, TAU);
-        ctx.fill();
+        // Cached throat glow sprite
+        const hr = 19 * lily.scale * U * lily.screenPersp * vis;
+        ctx.globalAlpha = 0.65 * vis;
+        ctx.drawImage(sprites.throatGlow, lily.screenX - hr, lily.screenY - hr, hr * 2, hr * 2);
+        ctx.globalAlpha = 1;
 
         const count = 6;
         for (let i = 0; i < count; i++) {
@@ -2302,7 +2446,6 @@
           ctx.quadraticCurveTo(mx, my, tx, ty);
           ctx.stroke();
 
-          // Soft pollen-yellow anther tip
           const tipAngle = Math.atan2(ty - my, tx - mx) + Math.PI * 0.5;
           const ar = 3.2 * lily.scale * U * lily.screenPersp * vis;
           ctx.save();
@@ -2321,7 +2464,6 @@
       }
 
       function drawLilyHead(lily) {
-        // Rotate flower facing normal with bouquet yaw + subtle sway tilt
         const yawedN = rotateYVec(lily.dir, bouquetRot.yaw);
         const normal = normalizeVec({
           x: yawedN.x + (lily.leanX * 0.008),
@@ -2329,26 +2471,18 @@
           z: yawedN.z
         });
 
-        // Stable orthonormal basis around Y so 360° drag rotation never flips
         const ref = Math.abs(normal.y) < 0.92 ? { x: 0, y: -1, z: 0 } : { x: 0, y: 0, z: 1 };
         const basisU = normalizeVec(crossVec(ref, normal));
         const basisV = normalizeVec(crossVec(normal, basisU));
 
         const avgOpen = lily.petals.reduce((s, p) => s + clamp(p.openVal, 0, 1), 0) / lily.petals.length;
 
-        // Soft gentle ambient mint glow (plus bloom pulse)
-        const glowR = lily.screenR * (1.18 + lily.glowPulse * 0.85);
-        const glowA = 0.14 + avgOpen * 0.08 + lily.glowPulse * 0.42;
-        const ag = ctx.createRadialGradient(lily.screenX, lily.screenY, 2, lily.screenX, lily.screenY, glowR);
-        ag.addColorStop(0, hexAlpha(CONFIG.lily.glow, glowA));
-        ag.addColorStop(0.55, hexAlpha(CONFIG.lily.petalLight, glowA * 0.35));
-        ag.addColorStop(1, hexAlpha(CONFIG.lily.petalLight, 0));
-        ctx.fillStyle = ag;
-        ctx.beginPath();
-        ctx.arc(lily.screenX, lily.screenY, glowR, 0, TAU);
-        ctx.fill();
+        // Cached gentle mint glow halo (+ bloom pulse)
+        const glowR = lily.screenR * (1.2 + lily.glowPulse * 0.85);
+        ctx.globalAlpha = clamp(0.16 + avgOpen * 0.10 + lily.glowPulse * 0.45, 0, 0.85);
+        ctx.drawImage(sprites.lilyAura, lily.screenX - glowR, lily.screenY - glowR, glowR * 2, glowR * 2);
+        ctx.globalAlpha = 1;
 
-        // Small green calyx base cup connecting flower head smoothly to stem
         ctx.fillStyle = CONFIG.lily.stemDark;
         ctx.beginPath();
         ctx.ellipse(
@@ -2362,7 +2496,6 @@
         );
         ctx.fill();
 
-        // Depth-sort petals back-to-front in 3D space
         const sorted = lily.petals.map((petal) => {
           const openWithBreath = petal.openVal + lily.breath * Math.max(0.18, clamp(petal.openVal, 0, 1));
           const angle = petal.baseAngle + lily.rotAngle;
@@ -2387,48 +2520,34 @@
       }
 
       /* ======================================================================
-       * RENDERING — AMBIENT DUST, FIREFLIES, FALLING PETALS, BUTTERFLY, SPARKLES
+       * RENDERING — SPRITE-ACCELERATED DUST, FIREFLIES, PETALS, BUTTERFLY
        * ====================================================================== */
       function drawDustMotes() {
-        ctx.save();
         for (const d of dustMotes) {
-          // Brighter warm sparkle when passing inside the diagonal golden-hour window rays
           const rayProj = d.x - d.y * 0.56;
           const inBeam = rayProj > -W * 0.04 && rayProj < W * 0.32 ? 1.0 : 0.38;
           const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(simTime * d.twinkle + d.phase));
-          const a = tw * inBeam * 0.68;
-          const r = d.size * (inBeam > 0.5 ? 2.6 : 1.8);
-          const g = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, r);
-          g.addColorStop(0, hexAlpha("#fffdf5", a));
-          g.addColorStop(1, hexAlpha("#fff1cc", 0));
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, r, 0, TAU);
-          ctx.fill();
+          const r = d.size * (inBeam > 0.5 ? 2.8 : 1.9);
+          ctx.globalAlpha = clamp(tw * inBeam * 0.72, 0, 1);
+          ctx.drawImage(sprites.dust, d.x - r, d.y - r, r * 2, r * 2);
         }
-        ctx.restore();
+        ctx.globalAlpha = 1;
       }
 
       function drawFireflies() {
-        ctx.save();
         for (const f of fireflies) {
           const tw = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(simTime * f.twinkle + f.phase));
-          const col = f.warm ? "#fae8a8" : "#e3fad2";
           const r = f.size * 5.0;
-          const g = ctx.createRadialGradient(f.x, f.y, 0.4, f.x, f.y, r);
-          g.addColorStop(0, hexAlpha("#ffffff", tw * 0.84));
-          g.addColorStop(0.3, hexAlpha(col, tw * 0.48));
-          g.addColorStop(1, hexAlpha(col, 0));
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, r, 0, TAU);
-          ctx.fill();
+          ctx.globalAlpha = clamp(tw * 0.86, 0, 1);
+          ctx.drawImage(
+            f.warm ? sprites.fireflyWarm : sprites.fireflyMint,
+            f.x - r, f.y - r, r * 2, r * 2
+          );
         }
-        ctx.restore();
+        ctx.globalAlpha = 1;
       }
 
       function drawFallingItems() {
-        ctx.save();
         for (const it of fallingItems) {
           if (it.delay > 0) continue;
           const alpha = it.landed ? clamp(it.fadeTimer / 3.2, 0, 0.85) : 0.88;
@@ -2451,7 +2570,6 @@
           ctx.fill();
           ctx.restore();
         }
-        ctx.restore();
       }
 
       function drawButterfly() {
@@ -2464,14 +2582,9 @@
         ctx.rotate(butterfly.angle + Math.PI * 0.5);
         ctx.scale(s, s);
 
-        // Soft glowing aura around butterfly
-        const bg = ctx.createRadialGradient(0, 0, 1, 0, 0, 22);
-        bg.addColorStop(0, "rgba(255, 246, 226, 0.34)");
-        bg.addColorStop(1, "rgba(255, 246, 226, 0)");
-        ctx.fillStyle = bg;
-        ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, TAU);
-        ctx.fill();
+        ctx.globalAlpha = 0.36;
+        ctx.drawImage(sprites.butterflyAura, -22, -22, 44, 44);
+        ctx.globalAlpha = 1;
 
         const wingBase = butterfly.hueShift < 0.5 ? "#fdebd7" : "#eee3fa";
         const wingEdge = butterfly.hueShift < 0.5 ? "#dff7d2" : "#fae0d4";
@@ -2486,7 +2599,6 @@
           wg.addColorStop(1, hexAlpha(wingEdge, 0.74));
           ctx.fillStyle = wg;
 
-          // Forewing
           ctx.beginPath();
           ctx.moveTo(0, -2);
           ctx.bezierCurveTo(9, -15, 23, -13, 18, -1);
@@ -2494,7 +2606,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // Hindwing
           ctx.beginPath();
           ctx.moveTo(0, 1);
           ctx.bezierCurveTo(12, 2, 14, 13, 6, 13);
@@ -2525,21 +2636,16 @@
       }
 
       function drawSparkles() {
-        ctx.save();
         for (const pt of particles) {
           const t = pt.life / pt.maxLife;
-          const alpha = Math.sin(t * Math.PI);
-          const r = pt.size * (1 - t * 0.35);
-          const g = ctx.createRadialGradient(pt.x, pt.y, 0.2, pt.x, pt.y, r * 3.4);
-          g.addColorStop(0, hexAlpha("#ffffff", alpha * 0.96));
-          g.addColorStop(0.45, hexAlpha(pt.color, alpha * 0.56));
-          g.addColorStop(1, hexAlpha(pt.color, 0));
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, r * 3.4, 0, TAU);
-          ctx.fill();
+          const r = pt.size * (1 - t * 0.35) * 3.4;
+          ctx.globalAlpha = clamp(Math.sin(t * Math.PI) * 0.96, 0, 1);
+          ctx.drawImage(
+            pt.isPollen ? sprites.sparklePollen : sprites.sparkleMint,
+            pt.x - r, pt.y - r, r * 2, r * 2
+          );
         }
-        ctx.restore();
+        ctx.globalAlpha = 1;
       }
 
       /* ======================================================================
@@ -2549,21 +2655,17 @@
         drawRoomBackground();
         drawDustMotes();
 
-        // Build 3D craft & tissue paper panels split cleanly into back vs front halves
         const { backPanels, frontPanels, backTissue, frontTissue } = buildPaperRenderItems();
         backPanels.sort((a, b) => a.z - b.z);
         backTissue.sort((a, b) => a.z - b.z);
         frontTissue.sort((a, b) => a.z - b.z);
         frontPanels.sort((a, b) => a.z - b.z);
 
-        // 1. Rear outer craft paper cone + rear ruffled tissue peeking behind blooms
         for (const p of backPanels) drawPaperQuad(p);
         for (const t of backTissue) drawPaperQuad(t, true);
 
-        // 2. Peeking bottom green stem tails inside lower cone opening
         drawLowerStems();
 
-        // 3. Stems, leaves, filler greenery sorted back-to-front by 3D depth
         const gSway = getGlobalSway();
         const midQueue = [];
         for (const l of lilies) {
@@ -2581,7 +2683,6 @@
           const z = projectPoint(fr.lx, fr.ly, fr.lz, bouquetRot.yaw, gSway * 0.5, 0).z;
           midQueue.push({ z, draw: () => drawFernSprig(fr) });
         }
-        // Only back-half flower heads tuck behind front tissue collar
         for (const l of lilies) {
           if (l.screenZ <= 24) {
             midQueue.push({ z: l.screenZ, draw: () => drawLilyHead(l) });
@@ -2590,19 +2691,14 @@
         midQueue.sort((a, b) => a.z - b.z);
         for (const item of midQueue) item.draw();
 
-        // 4. Front cream tissue cuff & front craft paper wrap + diagonal overlap fold
         for (const t of frontTissue) drawPaperQuad(t, true);
         for (const p of frontPanels) drawPaperQuad(p);
         drawFrontOverlapFold();
 
-        // 5. Front-half lily blooms emerge cleanly over the paper cuff rim
         const frontLilies = lilies.filter((l) => l.screenZ > 24).sort((a, b) => a.screenZ - b.screenZ);
         for (const l of frontLilies) drawLilyHead(l);
 
-        // 6. Satin blush-cream waist ribbon, pleated bow & fluttering tails
         drawRibbonAndBow();
-
-        // 7. Ambient falling petals/leaves, drifting fireflies, butterfly & sparkles
         drawFallingItems();
         drawFireflies();
         drawButterfly();
@@ -2610,13 +2706,13 @@
       }
 
       /* ======================================================================
-       * INTERACTIONS — tap bud to bloom, pointer lean-away, 3D drag-to-rotate
+       * TOUCH & POINTER INTERACTIONS (multi-touch safe, thumb-friendly slop)
        * ====================================================================== */
       function hitTestLily(x, y) {
-        // Check front-to-back so closest flower catches taps first
         const sorted = [...lilies].sort((a, b) => b.screenZ - a.screenZ);
         for (const lily of sorted) {
-          const hitR = Math.max(lily.screenR * 1.15, 34);
+          // Generous minimum 40px radius for effortless finger taps on mobile
+          const hitR = Math.max(lily.screenR * 1.18, 40);
           const dx = x - lily.screenX;
           const dy = y - lily.screenY;
           if (dx * dx + dy * dy <= hitR * hitR) return lily;
@@ -2635,11 +2731,7 @@
         lily.glowPulse = willOpen ? 1.0 : 0.42;
         lily.dipVY += willOpen ? -24 : 20;
 
-        if (willOpen) {
-          spawnSparkles(lily.screenX, lily.screenY - lily.screenR * 0.1, 16, CONFIG.lily.glow);
-        } else {
-          spawnSparkles(lily.screenX, lily.screenY - lily.screenR * 0.1, 6, CONFIG.lily.petalLight);
-        }
+        spawnSparkles(lily.screenX, lily.screenY - lily.screenR * 0.1, willOpen ? 15 : 6, willOpen);
         audio.playBloomChime(willOpen);
 
         if (!hasInteracted) {
@@ -2649,6 +2741,13 @@
       }
 
       canvas.addEventListener("pointerdown", (e) => {
+        // Recover audio context on any tap if mobile OS interrupted it
+        audio.resumeIfNeeded();
+
+        // Ignore extra simultaneous fingers so dragging never jumps
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+
         pointer.x = e.clientX;
         pointer.y = e.clientY;
         pointer.active = true;
@@ -2660,17 +2759,23 @@
         bouquetRot.lastX = e.clientX;
         bouquetRot.lastTime = performance.now();
         bouquetRot.vel = 0;
-        canvas.setPointerCapture(e.pointerId);
+
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_) {}
       });
 
-      canvas.addEventListener("pointermove", (e) => {
+      window.addEventListener("pointermove", (e) => {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+
         pointer.x = e.clientX;
         pointer.y = e.clientY;
         pointer.active = true;
 
-        if (bouquetRot.dragging) {
+        if (bouquetRot.dragging && e.pointerId === activePointerId) {
           const totalDist = Math.hypot(e.clientX - bouquetRot.startX, e.clientY - bouquetRot.startY);
-          if (totalDist > 8) {
+          // 14px tap slop avoids accidental spinning when tapping buds on phones
+          if (totalDist > 14) {
             bouquetRot.moved = true;
             canvas.classList.add("dragging");
             if (!hasInteracted) {
@@ -2682,7 +2787,7 @@
             const dx = e.clientX - bouquetRot.lastX;
             const now = performance.now();
             const dtSec = Math.max(0.008, (now - bouquetRot.lastTime) / 1000);
-            const deltaYaw = dx * 0.0085;
+            const deltaYaw = dx * 0.0095;
             bouquetRot.yaw += deltaYaw;
             bouquetRot.vel = clamp(deltaYaw / dtSec, -4.5, 4.5);
             bouquetRot.lastX = e.clientX;
@@ -2691,11 +2796,17 @@
         } else if (e.pointerType === "mouse") {
           canvas.style.cursor = hitTestLily(e.clientX, e.clientY) ? "pointer" : "grab";
         }
-      });
+      }, { passive: true });
 
-      function endPointer(e) {
-        if (!bouquetRot.dragging) return;
-        const wasTap = !bouquetRot.moved;
+      function endPointer(e, canceled = false) {
+        if (activePointerId !== e.pointerId) return;
+        const wasTap = !canceled && !bouquetRot.moved;
+
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+
+        activePointerId = null;
         bouquetRot.dragging = false;
         canvas.classList.remove("dragging");
 
@@ -2708,8 +2819,9 @@
         }
       }
 
-      canvas.addEventListener("pointerup", endPointer);
-      canvas.addEventListener("pointercancel", endPointer);
+      window.addEventListener("pointerup", (e) => endPointer(e, false));
+      window.addEventListener("pointercancel", (e) => endPointer(e, true));
+      canvas.addEventListener("lostpointercapture", (e) => endPointer(e, true));
       canvas.addEventListener("pointerleave", () => {
         if (!bouquetRot.dragging) pointer.active = false;
       });
@@ -2726,40 +2838,58 @@
 
       startBtn.addEventListener("click", startExperience);
 
-      muteBtn.addEventListener("click", () => {
-        const isMuted = audio.toggleMute();
+      function syncMuteIcon(isMuted) {
         iconOn.style.display = isMuted ? "none" : "block";
         iconOff.style.display = isMuted ? "block" : "none";
         muteBtn.setAttribute("aria-label", isMuted ? "Unmute audio" : "Mute audio");
+      }
+
+      muteBtn.addEventListener("click", () => {
+        audio.resumeIfNeeded();
+        syncMuteIcon(audio.toggleMute());
       });
 
-      volumeSlider.addEventListener("input", (e) => {
+      const handleVolumeChange = (e) => {
+        audio.resumeIfNeeded();
         const v = parseFloat(e.target.value);
         audio.setVolume(v);
-        const showMuted = v === 0 || audio.muted;
-        iconOn.style.display = showMuted ? "none" : "block";
-        iconOff.style.display = showMuted ? "block" : "none";
-        muteBtn.setAttribute("aria-label", showMuted ? "Unmute audio" : "Mute audio");
-      });
+        syncMuteIcon(v === 0 || audio.muted);
+      };
+      volumeSlider.addEventListener("input", handleVolumeChange);
+      volumeSlider.addEventListener("change", handleVolumeChange);
 
-      window.addEventListener("resize", () => {
-        updateMetrics();
-        if (isHidden) renderFrame();
-      });
+      window.addEventListener("resize", scheduleResize);
+      window.addEventListener("orientationchange", scheduleResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", scheduleResize);
+      }
+
+      function pauseScene() {
+        isHidden = true;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        activePointerId = null;
+        bouquetRot.dragging = false;
+        canvas.classList.remove("dragging");
+        audio.pauseForHiddenTab();
+      }
+
+      function resumeScene() {
+        isHidden = false;
+        audio.resumeFromHiddenTab();
+        lastFrameTs = 0;
+        if (rafId === null) rafId = requestAnimationFrame(loop);
+      }
 
       document.addEventListener("visibilitychange", () => {
-        isHidden = document.hidden;
-        if (isHidden) {
-          if (rafId !== null) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-          }
-          audio.pauseForHiddenTab();
-        } else {
-          audio.resumeFromHiddenTab();
-          lastFrameTs = 0;
-          if (rafId === null) rafId = requestAnimationFrame(loop);
-        }
+        if (document.hidden) pauseScene();
+        else resumeScene();
+      });
+      window.addEventListener("pagehide", pauseScene);
+      window.addEventListener("pageshow", () => {
+        if (!document.hidden) resumeScene();
       });
 
       /* ======================================================================
@@ -2789,7 +2919,7 @@
         rafId = requestAnimationFrame(loop);
       }
 
-      updateMetrics();
+      updateMetrics(true);
       buildLilies();
       buildFoliage();
       buildAmbient();
